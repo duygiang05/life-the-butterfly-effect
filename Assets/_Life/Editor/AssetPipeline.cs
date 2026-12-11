@@ -62,11 +62,20 @@ namespace Life.Editor
 
                 if (!isAppIcon)
                 {
+                    if (importer.spriteImportMode != SpriteImportMode.Single)
+                    {
+                        importer.spriteImportMode = SpriteImportMode.Single;
+                        dirty = true;
+                    }
                     TextureImporterSettings settings = new TextureImporterSettings();
                     importer.ReadTextureSettings(settings);
                     Vector2 desiredPivot = isBottomPivot ? new Vector2(0.5f, 0.08f) : new Vector2(0.5f, 0.5f);
-                    if (settings.spriteAlignment != (int)SpriteAlignment.Custom || Vector2.Distance(settings.spritePivot, desiredPivot) > 0.001f)
+                    if (settings.spriteMode != (int)SpriteImportMode.Single ||
+                        settings.spriteAlignment != (int)SpriteAlignment.Custom ||
+                        Vector2.Distance(settings.spritePivot, desiredPivot) > 0.001f)
                     {
+                        settings.textureType = TextureImporterType.Sprite;
+                        settings.spriteMode = (int)SpriteImportMode.Single;
                         settings.spriteAlignment = (int)SpriteAlignment.Custom;
                         settings.spritePivot = desiredPivot;
                         importer.SetTextureSettings(settings);

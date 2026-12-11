@@ -17,6 +17,20 @@ namespace Life.Editor
         public const string ScenesDir = GeneratedRoot + "/Scenes";
         public const string SettingsDir = GeneratedRoot + "/Settings";
 
+        [MenuItem("LIFE/0. Run Full M1 Setup Pipeline")]
+        public static void RunFullPipeline()
+        {
+            Run();
+            AssetPipeline.ImportAll();
+            MapGenerator.GeneratePilot();
+            PrefabGenerator.Run();
+            UIBuilder.Run();
+            SceneGenerator.Run();
+            CatalogValidator.Run();
+            ProjectValidator.Run();
+            Debug.Log("[LIFE.Editor] FULL M1 SETUP PIPELINE PASSED.");
+        }
+
         [MenuItem("LIFE/1. Project Setup")]
         public static void Run()
         {

@@ -105,7 +105,7 @@ namespace Life.UnityClient.UI
             ahlg.spacing = 18f;
             ahlg.childControlWidth = true;
             ahlg.childControlHeight = true;
-            LayoutElement ale = avatarRow.AddComponent<LayoutElement>();
+            LayoutElement ale = avatarRow.gameObject.AddComponent<LayoutElement>();
             ale.minHeight = 96f;
 
             RectTransform swatchRt = UiTheme.CreatePanel(avatarRow, "AvatarSwatch", OutfitColors[0]);
