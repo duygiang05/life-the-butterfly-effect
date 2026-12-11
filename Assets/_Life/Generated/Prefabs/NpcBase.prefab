@@ -97,7 +97,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8660244350291614819}
   - component: {fileID: 644558458300147104}
-  - component: {fileID: 7442032338404048549}
+  - component: {fileID: 595278722951168313}
   m_Layer: 0
   m_Name: NpcBase
   m_TagString: Untagged
@@ -133,7 +133,7 @@ SortingGroup:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_SortAtRoot: 0
---- !u!114 &7442032338404048549
+--- !u!114 &595278722951168313
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

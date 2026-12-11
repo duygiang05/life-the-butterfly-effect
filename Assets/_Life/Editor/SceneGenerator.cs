@@ -95,6 +95,10 @@ namespace Life.Editor
             Vector2 bMax = isHome ? new Vector2(3.2f, 5.8f) : new Vector2(18.5f, 19.5f);
 
             GameObject camGo = CreateOrthoCamera(skyBg, defaultZoom, true, bMin, bMax);
+            WorldAmbientController ambient = camGo.AddComponent<WorldAmbientController>();
+            SerializedObject ambSo = new SerializedObject(ambient);
+            ambSo.FindProperty("_isIndoor").boolValue = isHome;
+            ambSo.ApplyModifiedPropertiesWithoutUndo();
             InstantiatePrefabRequired(UIBuilder.EventSystemPrefabPath);
 
             GameObject mapCtrlGo = new GameObject("WorldMap");
@@ -145,41 +149,27 @@ namespace Life.Editor
                             Vector3 wp = IsometricCoordinateHelper.GridToWorld(x, y);
                             tree.transform.position = wp;
                             SortingGroup sg = tree.GetComponent<SortingGroup>();
-                            if (sg != null) sg.sortingOrder = IsometricCoordinateHelper.ComputeSortingOrder(wp, 470);
+                            if (sg != null) sg.sortingOrder = IsometricCoordinateHelper.ComputeSortingOrder(wp, 500);
                         }
                     }
                 }
             }
 
-            if (!isHome)
+            // Single-source-of-truth HD 512x512 Buildings anchored strictly inside their exact 4x4 blocked footprints
+            for (int i = 0; i < logical.Buildings.Count; i++)
             {
-                // 6 Upgraded 320x320 Buildings anchored accurately at south corner of each building footprint
-                PlaceBuildingVisual(propsParent.transform, "HomeBuilding", "Nhà của bạn", "Assets/_Life/Art/Prototype/Buildings/bldg_home.png", new GridCoord(5, 22), 1.15f);
-                PlaceBuildingVisual(propsParent.transform, "SchoolBuilding", "Trường học", "Assets/_Life/Art/Prototype/Buildings/bldg_school.png", new GridCoord(33, 22), 1.25f);
-                PlaceBuildingVisual(propsParent.transform, "LibraryBuilding", "Thư viện", "Assets/_Life/Art/Prototype/Buildings/bldg_library.png", new GridCoord(24, 32), 1.15f);
-                PlaceBuildingVisual(propsParent.transform, "ParkGazebo", "Công viên xanh", "Assets/_Life/Art/Prototype/Buildings/bldg_park_gazebo.png", new GridCoord(15, 35), 1.0f);
-                PlaceBuildingVisual(propsParent.transform, "ShopBuilding", "Cửa hàng", "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", new GridCoord(12, 3), 1.15f);
-                PlaceBuildingVisual(propsParent.transform, "WorkplaceBuilding", "Trung tâm việc làm", "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", new GridCoord(24, 3), 1.15f);
-
-                // Cozy Neighborhood streetlamps, benches, and flowerbeds
-                PlacePropVisual(propsParent.transform, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 18), 490);
-                PlacePropVisual(propsParent.transform, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 18), 490);
-                PlacePropVisual(propsParent.transform, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 24), 490);
-                PlacePropVisual(propsParent.transform, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 24), 490);
-                PlacePropVisual(propsParent.transform, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(17, 23), 485);
-                PlacePropVisual(propsParent.transform, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(23, 23), 485);
-                PlacePropVisual(propsParent.transform, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(17, 33), 485);
-                PlacePropVisual(propsParent.transform, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(17, 17), 460);
-                PlacePropVisual(propsParent.transform, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(23, 17), 460);
-                PlacePropVisual(propsParent.transform, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(10, 21), 460);
+                PlaceBuildingFromBlueprint(propsParent.transform, logical.Buildings[i]);
             }
-            else
+
+            // Single-source-of-truth Props & Home Furniture (1:1 with blocked collision map)
+            for (int i = 0; i < logical.Props.Count; i++)
             {
-                // Cozy Home Interior Furniture matching blocked tiles
-                PlacePropVisual(propsParent.transform, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), -350);
-                PlacePropVisual(propsParent.transform, "StudyDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(2, 9), 485);
-                PlacePropVisual(propsParent.transform, "Bookshelf", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(3, 9), 485);
-                PlacePropVisual(propsParent.transform, "CozyBed", "Assets/_Life/Art/Prototype/Props/prop_bed.png", new GridCoord(8, 9), 485);
+                MapPropPlacement p = logical.Props[i];
+                PlacePropVisual(propsParent.transform, p.Name, p.SpritePath, p.Position, p.CustomSortOffset);
+            }
+
+            if (isHome)
+            {
                 CreateWorldSign(propsParent.transform, "Ra khu phố", IsometricCoordinateHelper.GridToWorld(6, 1) + new Vector3(0f, 0.7f, 0f));
             }
 
@@ -261,21 +251,32 @@ namespace Life.Editor
             return (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         }
 
-        private static void PlaceBuildingVisual(Transform parent, string name, string signLabel, string spritePath, GridCoord southAnchor, float scale)
+        private static void PlaceBuildingFromBlueprint(Transform parent, MapBuildingPlacement bp)
         {
-            Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(bp.SpritePath);
             if (sp == null) return;
-            GameObject go = new GameObject(name);
+            GameObject go = new GameObject("Building_" + bp.LocationId);
             go.transform.SetParent(parent, false);
-            Vector3 wp = IsometricCoordinateHelper.GridToWorld(southAnchor);
-            go.transform.position = wp;
-            go.transform.localScale = Vector3.one * scale;
+
+            // Exact mathematical alignment:
+            // South vertex of 4x4 footprint [OriginX..OriginX+3, OriginY..OriginY+3] is GridToWorld(OriginX, OriginY) - (0, 0.25, 0).
+            // Adding +0.125f on Y centers our 3.5x1.75 HD building base diamond strictly inside the 4.0x2.0 blocked footprint!
+            Vector3 southVertex = IsometricCoordinateHelper.GridToWorld(bp.OriginX, bp.OriginY) - new Vector3(0f, 0.25f, 0f);
+            go.transform.position = southVertex + new Vector3(0f, 0.125f, 0f);
+            go.transform.localScale = Vector3.one;
+
+            // Depth sorting uses exact center of the 4x4 footprint with offset 500 (same as Player & NPCs!):
+            // All walkable tiles in front have smaller Y (render IN FRONT); all tiles behind have larger Y (render BEHIND).
+            Vector3 centerWorld = IsometricCoordinateHelper.GridToWorld(
+                bp.OriginX + (bp.Width - 1) * 0.5f,
+                bp.OriginY + (bp.Height - 1) * 0.5f);
             SortingGroup sg = go.AddComponent<SortingGroup>();
-            sg.sortingOrder = IsometricCoordinateHelper.ComputeSortingOrder(wp, 475);
+            sg.sortingOrder = IsometricCoordinateHelper.ComputeSortingOrder(centerWorld, 500);
+
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
 
-            CreateWorldSign(parent, signLabel, wp + new Vector3(0f, 3.85f * scale, 0f));
+            CreateWorldSign(parent, bp.Label, southVertex + new Vector3(0f, 3.65f, 0f));
         }
 
         private static void PlacePropVisual(Transform parent, string name, string spritePath, GridCoord pos, int sortOffset)

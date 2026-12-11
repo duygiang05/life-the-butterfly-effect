@@ -14,21 +14,9 @@ namespace Life.Domain.World
             Y = y;
         }
 
-        public bool Equals(GridCoord other)
-        {
-            return X == other.X && Y == other.Y;
-        }
-
-        public override bool Equals(object obj)
-        {
-            return obj is GridCoord && Equals((GridCoord)obj);
-        }
-
-        public override int GetHashCode()
-        {
-            return (X * 397) ^ Y;
-        }
-
+        public bool Equals(GridCoord other) { return X == other.X && Y == other.Y; }
+        public override bool Equals(object obj) { return obj is GridCoord && Equals((GridCoord)obj); }
+        public override int GetHashCode() { return (X * 397) ^ Y; }
         public static bool operator ==(GridCoord a, GridCoord b) { return a.X == b.X && a.Y == b.Y; }
         public static bool operator !=(GridCoord a, GridCoord b) { return !(a == b); }
 
@@ -37,10 +25,7 @@ namespace Life.Domain.World
             return Math.Abs(X - other.X) + Math.Abs(Y - other.Y);
         }
 
-        public override string ToString()
-        {
-            return "(" + X + "," + Y + ")";
-        }
+        public override string ToString() { return "(" + X + "," + Y + ")"; }
     }
 
     public enum TileKind
@@ -69,8 +54,32 @@ namespace Life.Domain.World
     }
 
     /// <summary>
+    /// Single source of truth for a building's exact blocked footprint and visual sprite anchor.
+    /// Guarantees ZERO walk-through and exact isometric depth sorting.
+    /// </summary>
+    public sealed class MapBuildingPlacement
+    {
+        public string LocationId;
+        public string Label;
+        public string SpritePath;
+        public int OriginX;
+        public int OriginY;
+        public int Width;
+        public int Height;
+    }
+
+    public sealed class MapPropPlacement
+    {
+        public string Name;
+        public string SpritePath;
+        public GridCoord Position;
+        public bool IsBlocked;
+        public int CustomSortOffset;
+    }
+
+    /// <summary>
     /// Pure C# logical grid map for the 40x40 Isometric Neighborhood & 12x12 Home Interior.
-    /// Guarantees obstacle separation, deterministic layout, and BFS connectivity.
+    /// Guarantees building/prop collision fidelity, deterministic layout, and BFS connectivity.
     /// </summary>
     public sealed class IsometricGridMap
     {
@@ -81,6 +90,8 @@ namespace Life.Domain.World
         public bool[] Blocked;
         public Dictionary<string, GridCoord> Spawns;
         public List<MapPortal> Portals;
+        public List<MapBuildingPlacement> Buildings;
+        public List<MapPropPlacement> Props;
 
         public IsometricGridMap(string mapId, int width, int height)
         {
@@ -91,22 +102,13 @@ namespace Life.Domain.World
             Blocked = new bool[width * height];
             Spawns = new Dictionary<string, GridCoord>(StringComparer.Ordinal);
             Portals = new List<MapPortal>();
+            Buildings = new List<MapBuildingPlacement>();
+            Props = new List<MapPropPlacement>();
         }
 
-        public bool InBounds(int x, int y)
-        {
-            return x >= 0 && y >= 0 && x < Width && y < Height;
-        }
-
-        public bool InBounds(GridCoord c)
-        {
-            return InBounds(c.X, c.Y);
-        }
-
-        public TileKind GetTile(int x, int y)
-        {
-            return InBounds(x, y) ? Tiles[y * Width + x] : TileKind.Wall;
-        }
+        public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
+        public bool InBounds(GridCoord c) { return InBounds(c.X, c.Y); }
+        public TileKind GetTile(int x, int y) { return InBounds(x, y) ? Tiles[y * Width + x] : TileKind.Wall; }
 
         public void SetTile(int x, int y, TileKind kind, bool isBlocked)
         {
@@ -116,15 +118,14 @@ namespace Life.Domain.World
             Blocked[idx] = isBlocked;
         }
 
-        public bool IsWalkable(int x, int y)
+        public void SetBlocked(int x, int y, bool isBlocked)
         {
-            return InBounds(x, y) && !Blocked[y * Width + x];
+            if (!InBounds(x, y)) return;
+            Blocked[y * Width + x] = isBlocked;
         }
 
-        public bool IsWalkable(GridCoord c)
-        {
-            return IsWalkable(c.X, c.Y);
-        }
+        public bool IsWalkable(int x, int y) { return InBounds(x, y) && !Blocked[y * Width + x]; }
+        public bool IsWalkable(GridCoord c) { return IsWalkable(c.X, c.Y); }
 
         public void FillRect(int x0, int y0, int w, int h, TileKind kind, bool isBlocked)
         {
@@ -138,15 +139,15 @@ namespace Life.Domain.World
         }
 
         /// <summary>
-        /// Builds the deterministic 40x40 Neighborhood map matching GDD Section 8.2:
-        /// [Park] -- [Library] / [Home] -- [Square] -- [School] / [Shop] -- [Workplace].
+        /// Builds the deterministic 40x40 Neighborhood map where every 512x512 HD building sits
+        /// strictly inside its exact 4x4 blocked footprint and every solid prop is blocked.
         /// </summary>
         public static IsometricGridMap CreatePilotNeighborhood()
         {
             IsometricGridMap map = new IsometricGridMap("neighborhood", 40, 40);
             map.FillRect(0, 0, 40, 40, TileKind.Grass, false);
 
-            // Outer border trees/fence so player stays within bounds
+            // Outer border trees
             for (int i = 0; i < 40; i++)
             {
                 map.SetTile(i, 0, TileKind.TreeObstacle, true);
@@ -155,59 +156,71 @@ namespace Life.Domain.World
                 map.SetTile(39, i, TileKind.TreeObstacle, true);
             }
 
-            // Main east-west boulevard (y = 19..21) and north-south avenue (x = 19..21)
+            // Main avenues & ring connectors
             map.FillRect(2, 19, 36, 3, TileKind.Road, false);
             map.FillRect(19, 2, 3, 36, TileKind.Road, false);
-            // Secondary east ring road (x = 29..30, y = 8..32)
             map.FillRect(29, 8, 2, 24, TileKind.Pavement, false);
-            // Secondary north & south connectors
             map.FillRect(10, 30, 21, 2, TileKind.Pavement, false);
             map.FillRect(10, 9, 21, 2, TileKind.Pavement, false);
 
-            // Central Square (Plaza) at center (16..24, 16..24)
+            // Central Plaza (16..24, 16..24)
             map.FillRect(16, 16, 9, 9, TileKind.Plaza, false);
             map.Spawns["square_center"] = new GridCoord(20, 20);
 
-            // 1. Home (West: footprint x=4..9, y=22..26, door at (8,21))
-            PlaceBuilding(map, "home", "Nhà của bạn", "Home", "inside_door", 4, 22, 6, 5, new GridCoord(8, 21));
-            map.Spawns["home_door"] = new GridCoord(8, 20);
+            // 1. Home (exact 4x4 blocked: x=5..8, y=23..26, pavement apron around, door at (8,22))
+            map.FillRect(4, 22, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "home", "Nhà của bạn", "Home", "inside_door",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_home.png", 5, 23, 4, 4, new GridCoord(8, 22));
+            map.Spawns["home_door"] = new GridCoord(8, 21);
 
-            // 2. Park (North-Center: open park grass x=11..18, y=32..37, pond inside)
-            map.FillRect(11, 32, 8, 6, TileKind.ParkGrass, false);
-            map.FillRect(13, 34, 3, 2, TileKind.Water, true);
-            map.Portals.Add(new MapPortal
-            {
-                PortalId = "portal_park",
-                Label = "Công viên khu phố",
-                TargetSceneId = "Neighborhood",
-                TargetSpawnId = "park_entry",
-                LocationId = "park",
-                Position = new GridCoord(15, 32),
-                EntryStandPosition = new GridCoord(15, 31)
-            });
+            // 2. Park (North-Center: grass x=10..18, y=32..37, pond x=10..12 y=34..35, Gazebo exact 4x4 blocked x=14..17 y=33..36)
+            map.FillRect(10, 32, 9, 6, TileKind.ParkGrass, false);
+            map.FillRect(10, 34, 3, 2, TileKind.Water, true);
+            PlaceBuilding(map, "park", "Công viên xanh", "Neighborhood", "park_entry",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_park_gazebo.png", 14, 33, 4, 4, new GridCoord(15, 32));
             map.Spawns["park_entry"] = new GridCoord(15, 31);
 
-            // 3. Library (North-East: footprint x=24..28, y=32..36, door at (26,31))
-            PlaceBuilding(map, "library", "Thư viện cộng đồng", "Neighborhood", "library_entry", 24, 32, 5, 5, new GridCoord(26, 31));
-            map.Spawns["library_entry"] = new GridCoord(26, 30);
+            // 3. Library (North-East: exact 4x4 blocked x=24..27, y=33..36, door at (26,32))
+            map.FillRect(23, 32, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "library", "Thư viện cộng đồng", "Neighborhood", "library_entry",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_library.png", 24, 33, 4, 4, new GridCoord(26, 32));
+            map.Spawns["library_entry"] = new GridCoord(26, 31);
 
-            // 4. School (East: footprint x=32..37, y=22..27, door at (31,22))
-            PlaceBuilding(map, "school", "Trường học khu phố", "Neighborhood", "school_entry", 32, 22, 6, 6, new GridCoord(31, 21));
-            map.Spawns["school_entry"] = new GridCoord(31, 20);
+            // 4. School (East: exact 4x4 blocked x=32..35, y=23..26, door at (32,22))
+            map.FillRect(31, 22, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "school", "Trường học khu phố", "Neighborhood", "school_entry",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_school.png", 32, 23, 4, 4, new GridCoord(32, 22));
+            map.Spawns["school_entry"] = new GridCoord(31, 21);
 
-            // 5. Shop (South-Center: footprint x=11..16, y=3..7, door at (14,8))
-            PlaceBuilding(map, "shop", "Cửa hàng tiện lợi", "Neighborhood", "shop_entry", 11, 3, 6, 5, new GridCoord(14, 8));
+            // 5. Shop (South-Center: exact 4x4 blocked x=12..15, y=4..7, door at (14,8))
+            map.FillRect(11, 3, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "shop", "Cửa hàng tiện lợi", "Neighborhood", "shop_entry",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", 12, 4, 4, 4, new GridCoord(14, 8));
             map.Spawns["shop_entry"] = new GridCoord(14, 9);
 
-            // 6. Workplace (South-East: footprint x=24..28, y=3..7, door at (26,8))
-            PlaceBuilding(map, "workplace", "Trung tâm việc làm", "Neighborhood", "workplace_entry", 24, 3, 5, 5, new GridCoord(26, 8));
+            // 6. Workplace (South-East: exact 4x4 blocked x=24..27, y=4..7, door at (26,8))
+            map.FillRect(23, 3, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "workplace", "Trung tâm việc làm", "Neighborhood", "workplace_entry",
+                "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", 24, 4, 4, 4, new GridCoord(26, 8));
             map.Spawns["workplace_entry"] = new GridCoord(26, 9);
 
-            // Decorative trees (guaranteed not on roads or doors)
+            // Decorative blocked props (Lamps, Benches, Flowerbeds) — never placed on roads or doorways
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 17), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 17), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 24), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 24), true, 500);
+            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(17, 23), true, 500);
+            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(23, 23), true, 500);
+            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(17, 17), true, 495);
+            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(23, 17), true, 495);
+            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(11, 22), true, 495);
+
+            // Inner neighborhood trees (blocked!)
             GridCoord[] trees = new GridCoord[]
             {
                 new GridCoord(3, 15), new GridCoord(6, 15), new GridCoord(12, 26),
-                new GridCoord(25, 25), new GridCoord(34, 14), new GridCoord(6, 33)
+                new GridCoord(25, 25), new GridCoord(34, 14), new GridCoord(6, 33),
+                new GridCoord(32, 33), new GridCoord(6, 6), new GridCoord(34, 6)
             };
             for (int i = 0; i < trees.Length; i++)
             {
@@ -221,7 +234,7 @@ namespace Life.Domain.World
         }
 
         /// <summary>
-        /// Builds the deterministic 12x12 Home Interior map with exit portal back to Neighborhood.
+        /// Builds the deterministic 12x12 Home Interior map with blocked furniture and exit portal.
         /// </summary>
         public static IsometricGridMap CreateHomeInterior()
         {
@@ -229,11 +242,12 @@ namespace Life.Domain.World
             map.FillRect(0, 0, 12, 12, TileKind.Wall, true);
             map.FillRect(1, 1, 10, 10, TileKind.FloorWood, false);
 
-            // Desk & bookshelf obstacles
-            map.SetTile(2, 9, TileKind.BuildingFootprint, true);
-            map.SetTile(3, 9, TileKind.BuildingFootprint, true);
-            map.SetTile(8, 9, TileKind.BuildingFootprint, true);
-            map.SetTile(9, 9, TileKind.BuildingFootprint, true);
+            // Cozy rug (walkable, rendered beneath characters)
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), false, -350);
+            // Blocked interior furniture
+            PlaceProp(map, "StudyDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(2, 9), true, 500);
+            PlaceProp(map, "Bookshelf", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(4, 9), true, 500);
+            PlaceProp(map, "CozyBed", "Assets/_Life/Art/Prototype/Props/prop_bed.png", new GridCoord(8, 9), true, 500);
 
             map.Spawns["inside_door"] = new GridCoord(6, 2);
             map.Portals.Add(new MapPortal
@@ -256,11 +270,22 @@ namespace Life.Domain.World
             string label,
             string targetSceneId,
             string targetSpawnId,
+            string spritePath,
             int x0, int y0, int w, int h,
             GridCoord doorPos)
         {
             map.FillRect(x0, y0, w, h, TileKind.BuildingFootprint, true);
             map.SetTile(doorPos.X, doorPos.Y, TileKind.Pavement, false);
+            map.Buildings.Add(new MapBuildingPlacement
+            {
+                LocationId = locationId,
+                Label = label,
+                SpritePath = spritePath,
+                OriginX = x0,
+                OriginY = y0,
+                Width = w,
+                Height = h
+            });
             map.Portals.Add(new MapPortal
             {
                 PortalId = "portal_" + locationId,
@@ -270,6 +295,19 @@ namespace Life.Domain.World
                 LocationId = locationId,
                 Position = doorPos,
                 EntryStandPosition = doorPos
+            });
+        }
+
+        private static void PlaceProp(IsometricGridMap map, string name, string spritePath, GridCoord pos, bool blocked, int sortOffset)
+        {
+            if (blocked) map.SetBlocked(pos.X, pos.Y, true);
+            map.Props.Add(new MapPropPlacement
+            {
+                Name = name,
+                SpritePath = spritePath,
+                Position = pos,
+                IsBlocked = blocked,
+                CustomSortOffset = sortOffset
             });
         }
     }
@@ -284,10 +322,6 @@ namespace Life.Domain.World
             new GridCoord(-1, 0)
         };
 
-        /// <summary>
-        /// Finds a deterministic 4-direction shortest path on the grid.
-        /// If target is blocked and allowNearestWalkable is true, routes to the nearest reachable walkable neighbor.
-        /// </summary>
         public static List<GridCoord> FindPath(IsometricGridMap map, GridCoord start, GridCoord goal, bool allowNearestWalkable)
         {
             List<GridCoord> empty = new List<GridCoord>();
@@ -297,15 +331,12 @@ namespace Life.Domain.World
             if (!map.IsWalkable(actualGoal))
             {
                 if (!allowNearestWalkable) return empty;
-                GridCoord? nearest = FindNearestWalkable(map, goal, 4);
+                GridCoord? nearest = FindNearestWalkable(map, goal, 5);
                 if (!nearest.HasValue) return empty;
                 actualGoal = nearest.Value;
             }
 
-            if (start == actualGoal)
-            {
-                return new List<GridCoord> { start };
-            }
+            if (start == actualGoal) return new List<GridCoord> { start };
 
             Dictionary<GridCoord, GridCoord> cameFrom = new Dictionary<GridCoord, GridCoord>();
             Dictionary<GridCoord, int> gScore = new Dictionary<GridCoord, int>();
@@ -319,7 +350,6 @@ namespace Life.Domain.World
 
             while (open.Count > 0)
             {
-                // Deterministic lowest fScore, tie-broken by Y then X
                 int bestIdx = 0;
                 GridCoord current = open[0];
                 int bestF = fScore[current];
@@ -335,10 +365,7 @@ namespace Life.Domain.World
                     }
                 }
 
-                if (current == actualGoal)
-                {
-                    return ReconstructPath(cameFrom, current);
-                }
+                if (current == actualGoal) return ReconstructPath(cameFrom, current);
 
                 open.RemoveAt(bestIdx);
                 closed.Add(current);
@@ -357,10 +384,7 @@ namespace Life.Domain.World
                         cameFrom[next] = current;
                         gScore[next] = tentativeG;
                         fScore[next] = tentativeG + next.ManhattanDistance(actualGoal);
-                        if (!open.Contains(next))
-                        {
-                            open.Add(next);
-                        }
+                        if (!open.Contains(next)) open.Add(next);
                     }
                 }
             }
@@ -412,6 +436,22 @@ namespace Life.Domain.World
                 return false;
             }
 
+            // Also verify EVERY building footprint tile is strictly blocked (prevents walk-through regressions!)
+            for (int b = 0; b < map.Buildings.Count; b++)
+            {
+                MapBuildingPlacement bp = map.Buildings[b];
+                for (int y = bp.OriginY; y < bp.OriginY + bp.Height; y++)
+                {
+                    for (int x = bp.OriginX; x < bp.OriginX + bp.Width; x++)
+                    {
+                        if (map.IsWalkable(x, y))
+                        {
+                            unreachablePortals.Add("UNBLOCKED_BUILDING_TILE:" + bp.LocationId + "@" + x + "," + y);
+                        }
+                    }
+                }
+            }
+
             HashSet<GridCoord> visited = new HashSet<GridCoord>();
             Queue<GridCoord> queue = new Queue<GridCoord>();
             visited.Add(origin);
@@ -429,10 +469,7 @@ namespace Life.Domain.World
                 for (int i = 0; i < dirs.Length; i++)
                 {
                     GridCoord nxt = new GridCoord(cur.X + dirs[i].X, cur.Y + dirs[i].Y);
-                    if (map.IsWalkable(nxt) && visited.Add(nxt))
-                    {
-                        queue.Enqueue(nxt);
-                    }
+                    if (map.IsWalkable(nxt) && visited.Add(nxt)) queue.Enqueue(nxt);
                 }
             }
 

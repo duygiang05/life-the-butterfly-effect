@@ -146,7 +146,11 @@ namespace Life.UnityClient.World
         [SerializeField] private GameObject _npcPrefab;
 
         private readonly Dictionary<string, NpcWorldActor> _spawned = new Dictionary<string, NpcWorldActor>(StringComparer.Ordinal);
-        private static readonly string[] NpcSheets = new string[] { "char_npc_nam_sheet", "char_npc_linh_sheet", "char_npc_colan_sheet" };
+        private static readonly string[] NpcSheets = new string[]
+        {
+            "char_npc_nam_sheet", "char_npc_linh_sheet", "char_npc_colan_sheet",
+            "char_npc_family_sheet", "char_npc_elder_sheet"
+        };
 
         private void OnEnable()
         {
@@ -255,9 +259,11 @@ namespace Life.UnityClient.World
 
         private static string ResolveNpcSheet(NpcState npc, int idx)
         {
+            if (npc.Role == "family" || npc.Id == "npc_me_hanh" || npc.Id == "npc_bo_tuan") return "char_npc_family_sheet";
+            if (npc.Id == "npc_chu_tung" || npc.Id == "npc_ba_ngoc" || npc.AgeYears >= 50) return "char_npc_elder_sheet";
             if (npc.Id == "npc_nam" || npc.Id == "npc_khanh" || npc.Id == "npc_anh_minh") return "char_npc_nam_sheet";
             if (npc.Id == "npc_linh" || npc.Id == "npc_thao" || npc.Id == "npc_chi_mai") return "char_npc_linh_sheet";
-            if (npc.Id == "npc_colan" || npc.Id == "npc_me_hanh" || npc.Id == "npc_thay_hung" || npc.Id == "npc_chu_tung") return "char_npc_colan_sheet";
+            if (npc.Id == "npc_colan" || npc.Id == "npc_thay_hung") return "char_npc_colan_sheet";
             return NpcSheets[idx % NpcSheets.Length];
         }
 

@@ -79,3 +79,5 @@ Desktop.ini
 .env
 .env.*
 secrets/
+
+__pycache__/

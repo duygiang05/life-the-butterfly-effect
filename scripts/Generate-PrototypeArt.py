@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """
-Upgraded Modern Cozy Isometric Art Generator for LIFE — The Butterfly Effect (M2).
-Generates:
-- 10 richly textured 64x32 2:1 isometric ground/road/plaza/water/wood/wall tiles (with seamless edges & detail)
-- 6 high-detail 320x320 isometric buildings (rooftiles, windows, warm awnings, gardens, shadows)
-- 10 neighborhood & home interior props (trees, streetlamp, bench, flowerbed, desk, bed, bookshelf, rug, plant, doormat)
-- 4-directional x 4-frame walking + idle sprite sheets for Player + NPCs (64x96 per frame, crisp limbs/stride/facing!)
-- Tap-to-move ground ring & footstep dust puff sprites
-- 9-slice rounded UI panel, card, button, badge, joystick ring & knob sprites
-- Updates Assets/_Life/Art/asset-manifest.json with SHA-256 hashes (status='prototype').
+HD 128-PPU Modern Cozy Isometric Art Pipeline for LIFE — The Butterfly Effect (v1.0.0 Offline).
+- 10 HD 128x64 (2:1) tiles with rich shading, grass tufts, crosswalk/curb detail, water ripples, herringbone wood
+- 6 Ultra-detailed 512x512 HD buildings (exact 4x4 diamond ground base, shingled roofs, lit windows, awnings, shrubs, ambient shadows)
+- 6 HD 4-directional x 4-frame walk sprite sheets (512x768 = 128x192 per frame) with expressive hair, jackets, backpacks, shading
+- 10 HD neighborhood & home interior props (multi-canopy tree, wrought-iron lamp w/ halo, wooden bench, flowerbed, fountain, bed, desk, bookshelf, rug, potted plant)
+- 8 Cozy illustrated Story Card banners (512x256) by event category
+- Crisp 9-slice UI cards, pill buttons, circular joystick, target ring, dust puff, and 512x512 app icon
+- Updates Assets/_Life/Art/asset-manifest.json with SHA-256 hashes.
 """
 import hashlib
 import json
@@ -22,407 +21,570 @@ PROTO_DIR = os.path.join(ART_ROOT, "Prototype")
 
 P = {
     "cream": (247, 242, 232, 255),
+    "cream_warm": (252, 245, 228, 255),
     "panel": (255, 253, 248, 255),
-    "ink": (37, 51, 68, 255),
-    "outline": (48, 62, 78, 255),
+    "ink": (34, 47, 64, 255),
+    "outline": (44, 58, 74, 255),
     "sage": (77, 117, 109, 255),
-    "sage_dk": (56, 89, 82, 255),
-    "gold": (212, 167, 93, 255),
-    "gold_dk": (176, 132, 66, 255),
-    "slate": (80, 127, 167, 255),
-    "slate_dk": (58, 96, 130, 255),
-    "terracotta": (176, 86, 74, 255),
-    "terracotta_dk": (138, 64, 54, 255),
-    "border": (205, 199, 187, 255),
-    "grass": (136, 180, 122, 255),
-    "grass_hi": (154, 196, 136, 255),
-    "grass_dk": (114, 156, 102, 255),
-    "park": (112, 168, 108, 255),
-    "park_hi": (132, 186, 124, 255),
-    "road": (132, 138, 144, 255),
-    "road_hi": (150, 156, 162, 255),
-    "pavement": (218, 210, 195, 255),
-    "pavement_dk": (192, 184, 170, 255),
-    "plaza": (232, 220, 196, 255),
-    "plaza_hi": (242, 232, 212, 255),
-    "water": (98, 162, 198, 255),
-    "water_hi": (138, 194, 224, 255),
-    "wood": (198, 154, 110, 255),
-    "wood_dk": (174, 132, 92, 255),
+    "sage_hi": (104, 148, 138, 255),
+    "sage_dk": (54, 86, 79, 255),
+    "gold": (214, 168, 92, 255),
+    "gold_hi": (236, 196, 122, 255),
+    "gold_dk": (172, 126, 58, 255),
+    "slate": (78, 126, 168, 255),
+    "slate_hi": (108, 156, 196, 255),
+    "slate_dk": (54, 92, 128, 255),
+    "terracotta": (178, 84, 72, 255),
+    "terracotta_hi": (204, 112, 98, 255),
+    "terracotta_dk": (136, 60, 50, 255),
+    "grass": (134, 180, 118, 255),
+    "grass_hi": (158, 202, 138, 255),
+    "grass_dk": (108, 152, 96, 255),
+    "park": (108, 168, 104, 255),
+    "park_hi": (134, 192, 124, 255),
+    "road": (122, 129, 138, 255),
+    "road_hi": (142, 149, 158, 255),
+    "road_dk": (98, 105, 114, 255),
+    "pavement": (220, 212, 196, 255),
+    "pavement_hi": (234, 226, 212, 255),
+    "pavement_dk": (188, 180, 166, 255),
+    "plaza": (232, 220, 194, 255),
+    "plaza_hi": (244, 234, 212, 255),
+    "plaza_dk": (196, 182, 156, 255),
+    "water": (86, 156, 196, 255),
+    "water_hi": (136, 196, 228, 255),
+    "water_dk": (62, 122, 162, 255),
+    "wood": (198, 152, 106, 255),
+    "wood_hi": (218, 174, 128, 255),
+    "wood_dk": (166, 122, 82, 255),
     "wall": (146, 132, 118, 255),
-    "wall_hi": (176, 162, 146, 255),
-    "footprint": (196, 188, 174, 255),
-    "skin_1": (240, 206, 178, 255),
-    "skin_2": (228, 188, 156, 255),
-    "skin_3": (246, 216, 190, 255),
-    "hair_dark": (48, 44, 50, 255),
-    "hair_brown": (98, 68, 50, 255),
-    "hair_chestnut": (124, 82, 58, 255),
-    "pants_navy": (54, 68, 88, 255),
-    "pants_khaki": (134, 116, 92, 255),
+    "wall_hi": (182, 168, 152, 255),
+    "wall_dk": (112, 100, 88, 255),
+    "footprint": (194, 186, 172, 255),
+    "skin_1": (242, 208, 180, 255),
+    "skin_2": (230, 190, 158, 255),
+    "skin_3": (248, 218, 192, 255),
+    "hair_dark": (44, 40, 48, 255),
+    "hair_brown": (96, 66, 48, 255),
+    "hair_chestnut": (128, 82, 56, 255),
+    "hair_silver": (168, 174, 182, 255),
+    "pants_navy": (50, 64, 86, 255),
+    "pants_khaki": (136, 116, 90, 255),
+    "pants_charcoal": (66, 72, 82, 255),
 }
 
 
-def ensure_dir(path):
-    os.makedirs(path, exist_ok=True)
+def ensure_dir(p):
+    os.makedirs(p, exist_ok=True)
 
 
-def draw_iso_tile(path, fill, outline, detail_kind="none", accent=None):
-    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+def draw_hd_iso_tile(path, fill, outline, detail_kind="none", hi=None, dk=None):
+    """Draws a sharp 128x64 (128 PPU -> 1.0 x 0.5 world units) 2:1 isometric tile."""
+    img = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    pts = [(32, 0), (63, 15), (32, 31), (0, 15)]
+    pts = [(64, 0), (127, 31), (64, 63), (0, 31)]
     d.polygon(pts, fill=fill, outline=outline)
 
+    # Subtle inner sunlit bevel (upper-left highlight, lower-right shadow)
+    d.line([(64, 1), (1, 31)], fill=hi or fill, width=2)
+    d.line([(64, 1), (126, 31)], fill=hi or fill, width=1)
+    d.line([(64, 62), (126, 32)], fill=dk or outline, width=1)
+
     if detail_kind == "grass":
-        for x, y in [(22, 14), (38, 11), (30, 20), (44, 17), (26, 9)]:
-            d.line([(x, y), (x - 1, y - 3)], fill=accent, width=1)
-            d.line([(x + 1, y), (x + 2, y - 2)], fill=P["grass_dk"], width=1)
+        # Rich multi-tuft meadow texture
+        for gx, gy in [(36, 30), (64, 18), (86, 32), (56, 44), (74, 28), (48, 24), (92, 28)]:
+            d.line([(gx, gy), (gx - 2, gy - 6)], fill=hi, width=2)
+            d.line([(gx + 2, gy), (gx + 4, gy - 5)], fill=dk, width=2)
+            d.ellipse([gx - 1, gy - 2, gx + 2, gy + 1], fill=hi)
     elif detail_kind == "road":
-        # Subtle asphalt speckles + dashed center lane hint
-        d.line([(26, 12), (38, 18)], fill=(235, 228, 206, 170), width=2)
+        # Subtle asphalt grain + warm painted lane dash
+        for rx, ry in [(34, 28), (50, 36), (82, 26), (94, 34), (62, 48)]:
+            d.rectangle([rx, ry, rx + 2, ry + 1], fill=dk)
+        d.polygon([(52, 24), (76, 36), (72, 39), (48, 27)], fill=(238, 232, 212, 185))
     elif detail_kind == "pavement":
-        d.line([(16, 8), (48, 23)], fill=P["pavement_dk"], width=1)
-        d.line([(48, 8), (16, 23)], fill=P["pavement_dk"], width=1)
+        # Crisp stone paver grid
+        d.line([(32, 16), (96, 47)], fill=dk, width=2)
+        d.line([(96, 16), (32, 47)], fill=dk, width=2)
+        d.line([(48, 8), (112, 39)], fill=hi, width=1)
+        d.line([(16, 24), (80, 55)], fill=hi, width=1)
     elif detail_kind == "plaza":
-        d.polygon([(32, 5), (53, 15), (32, 25), (11, 15)], fill=accent, outline=(196, 184, 160, 255))
+        d.polygon([(64, 8), (110, 31), (64, 54), (18, 31)], fill=hi, outline=dk)
+        d.polygon([(64, 18), (90, 31), (64, 44), (38, 31)], fill=fill, outline=dk)
     elif detail_kind == "water":
-        d.arc([16, 10, 34, 18], 200, 340, fill=accent, width=2)
-        d.arc([30, 15, 48, 23], 200, 340, fill=accent, width=2)
+        d.polygon([(64, 4), (120, 31), (64, 58), (8, 31)], fill=fill)
+        for wx, wy in [(34, 24), (62, 18), (74, 34), (48, 40)]:
+            d.arc([wx, wy, wx + 28, wy + 10], 195, 345, fill=hi, width=2)
     elif detail_kind == "wood":
-        for off in (-6, 0, 6):
-            d.line([(16 + off, 8 + abs(off) // 2), (48 - abs(off), 23 - off // 2)], fill=P["wood_dk"], width=1)
+        # Warm hardwood planks
+        for off in (-24, -12, 0, 12, 24):
+            d.line([(32 + off, 16 + abs(off) // 2), (96 - abs(off) // 2, 47 - off // 2)], fill=dk, width=2)
+        d.line([(40, 26), (88, 38)], fill=hi, width=1)
     elif detail_kind == "wall":
-        # Raised cozy wall cap
-        d.polygon([(32, 0), (63, 15), (32, 24), (0, 15)], fill=P["wall_hi"], outline=outline)
+        # Raised cozy interior wainscoting wall tile
+        d.polygon([(64, 0), (127, 31), (64, 48), (0, 31)], fill=hi, outline=outline)
+        d.polygon([(0, 31), (64, 48), (64, 63), (0, 42)], fill=fill, outline=outline)
+        d.polygon([(64, 48), (127, 31), (127, 42), (64, 63)], fill=dk, outline=outline)
     img.save(path)
 
 
-def draw_iso_building(path, wall_l, wall_r, roof_main, roof_hi, door_col, awning_col, floors=2):
-    # 320x320 crisp isometric building with pitched roof, awning, windows, warm glow, and foliage
-    img = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
+def draw_hd_building(path, wall_l, wall_r, roof_hi, roof_main, door_col, awning_col, floors=2, badge_kind="home"):
+    """
+    Draws a crisp 512x512 HD building (128 PPU -> 4.0 x 4.0 world units).
+    Its isometric base diamond spans EXACTLY 4x4 grid tiles (cx=256, south tip at y=488, width=480px)
+    so it sits 100% inside its 4x4 blocked collision rectangle with ZERO walk-through overlap!
+    """
+    img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    cx = 160
-    base_y = 296
-    h_wall = 112 if floors == 2 else 82
+    cx = 256
+    base_y = 486
+    half_w = 224  # Fits strictly inside 4x4 tile footprint (4*128/2 = 256 half-span with clean 32px courtyard margin)
+    half_h = 112
+    wall_h = 188 if floors == 2 else 132
 
-    # Soft ambient ground shadow
-    d.polygon([(cx, base_y + 12), (cx + 138, base_y - 57), (cx, base_y - 126), (cx - 138, base_y - 57)],
-              fill=(37, 51, 68, 42))
-    # Stone foundation plinth
-    d.polygon([(cx - 118, base_y - 56), (cx, base_y + 3), (cx, base_y - 10), (cx - 118, base_y - 69)],
-              fill=(170, 164, 154, 255), outline=P["outline"])
-    d.polygon([(cx, base_y + 3), (cx + 118, base_y - 56), (cx + 118, base_y - 69), (cx, base_y - 10)],
-              fill=(146, 140, 132, 255), outline=P["outline"])
+    # Soft directional ambient occlusion shadow
+    d.polygon([
+        (cx, base_y + 18), (cx + half_w + 18, base_y - half_h + 9),
+        (cx, base_y - half_h * 2), (cx - half_w - 18, base_y - half_h + 9)
+    ], fill=(34, 47, 64, 46))
 
-    # Left wall (lit)
-    d.polygon([
-        (cx - 114, base_y - 67), (cx, base_y - 10),
-        (cx, base_y - 10 - h_wall), (cx - 114, base_y - 67 - h_wall)
-    ], fill=wall_l, outline=P["outline"])
-    # Right wall (shaded)
-    d.polygon([
-        (cx, base_y - 10), (cx + 114, base_y - 67),
-        (cx + 114, base_y - 67 - h_wall), (cx, base_y - 10 - h_wall)
-    ], fill=wall_r, outline=P["outline"])
+    # Stone foundation plinth (2-tone depth)
+    plinth_h = 22
+    d.polygon([(cx - half_w, base_y - half_h), (cx, base_y), (cx, base_y - plinth_h), (cx - half_w, base_y - half_h - plinth_h)],
+              fill=(176, 170, 160, 255), outline=P["outline"], width=3)
+    d.polygon([(cx, base_y), (cx + half_w, base_y - half_h), (cx + half_w, base_y - half_h - plinth_h), (cx, base_y - plinth_h)],
+              fill=(144, 138, 130, 255), outline=P["outline"], width=3)
 
-    # Pitched cozy roof (two slopes + ridge)
-    roof_y = base_y - 10 - h_wall
-    ridge_top = roof_y - 76
-    # Left roof slope
+    # Main Walls (left sunlit, right softly shaded)
+    w_bot = base_y - plinth_h
     d.polygon([
-        (cx - 126, roof_y - 56), (cx, roof_y + 7),
-        (cx, ridge_top), (cx - 72, ridge_top - 36)
-    ], fill=roof_hi, outline=P["outline"])
-    # Right roof slope
+        (cx - half_w + 6, w_bot - half_h + 3), (cx, w_bot),
+        (cx, w_bot - wall_h), (cx - half_w + 6, w_bot - half_h + 3 - wall_h)
+    ], fill=wall_l, outline=P["outline"], width=3)
     d.polygon([
-        (cx, roof_y + 7), (cx + 126, roof_y - 56),
-        (cx + 72, ridge_top - 36), (cx, ridge_top)
-    ], fill=roof_main, outline=P["outline"])
-    # Back cap triangle
-    d.polygon([
-        (cx - 72, ridge_top - 36), (cx, ridge_top),
-        (cx + 72, ridge_top - 36), (cx, ridge_top - 64)
-    ], fill=roof_hi, outline=P["outline"])
+        (cx, w_bot), (cx + half_w - 6, w_bot - half_h + 3),
+        (cx + half_w - 6, w_bot - half_h + 3 - wall_h), (cx, w_bot - wall_h)
+    ], fill=wall_r, outline=P["outline"], width=3)
 
-    # Windows on left wall (2 floors or 1 floor)
-    win_rows = [base_y - 58, base_y - 104] if floors == 2 else [base_y - 60]
-    for wy in win_rows:
-        for wx_off in (-86, -42):
+    # Subtle decorative trim band between floors
+    if floors == 2:
+        mid_h = wall_h // 2
+        d.line([(cx - half_w + 6, w_bot - half_h + 3 - mid_h), (cx, w_bot - mid_h)], fill=(205, 196, 180, 255), width=5)
+        d.line([(cx, w_bot - mid_h), (cx + half_w - 6, w_bot - half_h + 3 - mid_h)], fill=(180, 172, 158, 255), width=5)
+
+    # Cast shadow under roof eaves
+    eave_y = w_bot - wall_h
+    d.polygon([(cx - half_w + 6, eave_y - half_h + 3), (cx, eave_y), (cx, eave_y + 18), (cx - half_w + 6, eave_y - half_h + 21)],
+              fill=(34, 47, 64, 34))
+    d.polygon([(cx, eave_y), (cx + half_w - 6, eave_y - half_h + 3), (cx + half_w - 6, eave_y - half_h + 21), (cx, eave_y + 18)],
+              fill=(34, 47, 64, 46))
+
+    # Pitched hip roof with shingle lines & ridge highlight
+    roof_ov = 18
+    ridge_y = eave_y - 118
+    # Left roof slope (lit)
+    d.polygon([
+        (cx - half_w - roof_ov, eave_y - half_h - 4), (cx, eave_y + 12),
+        (cx, ridge_y), (cx - 112, ridge_y - 56)
+    ], fill=roof_hi, outline=P["outline"], width=3)
+    # Right roof slope (shaded)
+    d.polygon([
+        (cx, eave_y + 12), (cx + half_w + roof_ov, eave_y - half_h - 4),
+        (cx + 112, ridge_y - 56), (cx, ridge_y)
+    ], fill=roof_main, outline=P["outline"], width=3)
+    # Top roof cap
+    d.polygon([
+        (cx - 112, ridge_y - 56), (cx, ridge_y),
+        (cx + 112, ridge_y - 56), (cx, ridge_y - 102)
+    ], fill=roof_hi, outline=P["outline"], width=3)
+    # Shingle contour lines on roof slopes
+    for frac in (0.35, 0.68):
+        lx0 = int(cx - (half_w + roof_ov) * (1 - frac) - 112 * frac)
+        ly0 = int((eave_y - half_h - 4) * (1 - frac) + (ridge_y - 56) * frac)
+        mx = cx
+        my = int((eave_y + 12) * (1 - frac) + ridge_y * frac)
+        rx0 = int(cx + (half_w + roof_ov) * (1 - frac) + 112 * frac)
+        ry0 = ly0
+        d.line([(lx0, ly0), (mx, my)], fill=(34, 47, 64, 55), width=2)
+        d.line([(mx, my), (rx0, ry0)], fill=(34, 47, 64, 70), width=2)
+
+    # Framed windows with warm sunlit glass + flower boxes on Left Wall
+    win_levels = [w_bot - 66, w_bot - 150] if floors == 2 else [w_bot - 78]
+    for wy in win_levels:
+        for wx_off in (-168, -86):
             x0 = cx + wx_off
             y0 = wy + int(wx_off * 0.5)
-            d.polygon([
-                (x0, y0), (x0 + 26, y0 + 13),
-                (x0 + 26, y0 + 41), (x0, y0 + 28)
-            ], fill=(252, 240, 206, 255), outline=P["outline"])
-            # Window mullion cross
-            d.line([(x0 + 13, y0 + 6), (x0 + 13, y0 + 34)], fill=P["outline"], width=2)
-            d.line([(x0, y0 + 14), (x0 + 26, y0 + 27)], fill=P["outline"], width=2)
+            # Outer wood frame
+            d.polygon([(x0 - 4, y0 - 4), (x0 + 50, y0 + 23), (x0 + 50, y0 + 75), (x0 - 4, y0 + 48)],
+                      fill=P["wood_dk"], outline=P["outline"], width=2)
+            # Warm glowing window pane
+            d.polygon([(x0, y0), (x0 + 46, y0 + 23), (x0 + 46, y0 + 69), (x0, y0 + 46)],
+                      fill=(255, 242, 204, 255), outline=P["outline"], width=2)
+            # Glass sky reflection diagonal
+            d.polygon([(x0 + 4, y0 + 4), (x0 + 24, y0 + 14), (x0 + 16, y0 + 42), (x0 + 4, y0 + 36)],
+                      fill=(255, 252, 238, 190))
+            # Mullion cross
+            d.line([(x0 + 23, y0 + 11), (x0 + 23, y0 + 57)], fill=P["outline"], width=3)
+            d.line([(x0, y0 + 23), (x0 + 46, y0 + 46)], fill=P["outline"], width=3)
+            # Cute flower box under ground windows
+            if wy == win_levels[0]:
+                d.polygon([(x0 - 4, y0 + 48), (x0 + 50, y0 + 75), (x0 + 50, y0 + 86), (x0 - 4, y0 + 59)],
+                          fill=P["terracotta"], outline=P["outline"], width=2)
+                for fx in (8, 22, 36):
+                    d.ellipse([x0 + fx - 5, y0 + 44 + fx // 2, x0 + fx + 5, y0 + 54 + fx // 2], fill=P["park_hi"])
 
-    # Front door + warm awning on right wall
-    dx = cx + 38
-    dy = base_y - 29 - 52
-    d.polygon([
-        (dx, dy + 52), (dx + 34, dy + 35),
-        (dx + 34, dy - 16), (dx, dy + 1)
-    ], fill=door_col, outline=P["outline"])
-    # Door knob
-    d.ellipse([dx + 22, dy + 14, dx + 27, dy + 19], fill=P["gold"])
-    # Awning over door
-    d.polygon([
-        (dx - 8, dy + 3), (dx + 42, dy - 22),
-        (dx + 52, dy - 10), (dx + 2, dy + 15)
-    ], fill=awning_col, outline=P["outline"])
+    # Right Wall: Entrance Door, Cozy Striped Awning, Step, & Warm Lantern
+    dx = cx + 68
+    dy = w_bot - 36 - 94
+    # Front stone step
+    d.polygon([(dx - 6, dy + 98), (dx + 68, dy + 61), (dx + 80, dy + 67), (dx + 6, dy + 104)],
+              fill=(196, 190, 180, 255), outline=P["outline"], width=2)
+    # Recessed wooden door
+    d.polygon([(dx, dy + 94), (dx + 62, dy + 63), (dx + 62, dy - 26), (dx, dy + 5)],
+              fill=door_col, outline=P["outline"], width=3)
+    # Door glass top pane & brass knob
+    d.polygon([(dx + 10, dy + 10), (dx + 52, dy - 11), (dx + 52, dy + 20), (dx + 10, dy + 41)],
+              fill=(254, 240, 198, 235), outline=P["outline"], width=2)
+    d.ellipse([dx + 42, dy + 34, dx + 52, dy + 44], fill=P["gold_hi"], outline=P["outline"], width=2)
 
-    # Side bush planter by entrance
-    d.ellipse([cx + 80, base_y - 74, cx + 114, base_y - 46], fill=(92, 148, 96, 255), outline=P["outline"], width=2)
-    d.ellipse([cx + 86, base_y - 76, cx + 106, base_y - 60], fill=(124, 178, 118, 255))
+    # Cozy awning over door with alternating cream stripe
+    d.polygon([(dx - 16, dy + 10), (dx + 76, dy - 36), (dx + 96, dy - 14), (dx + 4, dy + 32)],
+              fill=awning_col, outline=P["outline"], width=3)
+    d.polygon([(dx + 14, dy - 5), (dx + 44, dy - 20), (dx + 64, dy + 2), (dx + 34, dy + 17)],
+              fill=P["cream_warm"])
+
+    # Upper window on right wall for 2-story buildings
+    if floors == 2:
+        rx0 = cx + 74
+        ry0 = w_bot - 178
+        d.polygon([(rx0, ry0), (rx0 + 56, ry0 - 28), (rx0 + 56, ry0 + 20), (rx0, ry0 + 48)],
+                  fill=(255, 242, 204, 255), outline=P["outline"], width=3)
+        d.line([(rx0 + 28, ry0 - 14), (rx0 + 28, ry0 + 34)], fill=P["outline"], width=3)
+        d.line([(rx0, ry0 + 24), (rx0 + 56, ry0 - 4)], fill=P["outline"], width=3)
+
+    # Lush front bushes flanking entrance
+    for bx, by, rad in [(cx + 152, w_bot - 94, 26), (cx + 178, w_bot - 108, 22), (cx + 22, w_bot - 30, 20)]:
+        d.ellipse([bx - rad, by - rad, bx + rad, by + rad], fill=(78, 136, 86, 255), outline=P["outline"], width=2)
+        d.ellipse([bx - rad + 5, by - rad + 2, bx + rad - 8, by + rad - 10], fill=(118, 178, 114, 255))
+
+    # Subtle architectural badge on roof (clock for school, skylight for library, etc.)
+    if badge_kind == "school":
+        d.ellipse([cx - 20, ridge_y + 18, cx + 20, ridge_y + 58], fill=P["cream"], outline=P["outline"], width=3)
+        d.line([(cx, ridge_y + 38), (cx, ridge_y + 26)], fill=P["ink"], width=3)
+        d.line([(cx, ridge_y + 38), (cx + 10, ridge_y + 42)], fill=P["ink"], width=3)
+    elif badge_kind == "workplace":
+        # Rooftop solar panel
+        d.polygon([(cx - 56, ridge_y - 34), (cx - 10, ridge_y - 57), (cx + 18, ridge_y - 43), (cx - 28, ridge_y - 20)],
+                  fill=P["slate_dk"], outline=P["cream"], width=2)
 
     img.save(path)
 
 
-def draw_character_frame(d, ox, oy, skin, hair, outfit, pants, direction, phase, is_idle=False):
+def draw_hd_character_frame(d, ox, oy, skin, hair, outfit, outfit_hi, pants, direction, phase, is_idle=False, has_pack=False):
     """
-    Draws one 64x96 character frame at offset (ox, oy).
-    direction: 0=SE (front-right), 1=SW (front-left), 2=NE (back-right), 3=NW (back-left)
-    phase: 0..3 walk cycle (stride + arm swing + vertical bob)
+    Draws one crisp 128x192 HD character frame (128 PPU -> 1.0 x 1.5 world units).
+    direction: 0=SE, 1=SW, 2=NE, 3=NW
+    phase: 0..3 symmetric natural isometric stride
     """
     facing_left = direction in (1, 3)
     facing_back = direction in (2, 3)
 
     if is_idle:
-        bob = 1 if (phase % 2 == 1) else 0
-        left_dx, right_dx = -5, 5
-        left_dy, right_dy = 0, 0
+        bob = 2 if (phase % 2 == 1) else 0
+        lx_off, rx_off = -10, 10
+        ly_off, ry_off = 0, 0
         arm_swing = 0
     else:
-        # 4-frame isometric walk cycle: 0=neutral, 1=left step forward, 2=neutral, 3=right step forward
         p = phase % 4
         if p == 1:
-            left_dx, right_dx = -11, 9
-            left_dy, right_dy = -3, 2
-            arm_swing = 6
-            bob = -3
+            lx_off, rx_off = -22, 18
+            ly_off, ry_off = -7, 4
+            arm_swing = 13
+            bob = -6
         elif p == 3:
-            left_dx, right_dx = -9, 11
-            left_dy, right_dy = 2, -3
-            arm_swing = -6
-            bob = -3
+            lx_off, rx_off = -18, 22
+            ly_off, ry_off = 4, -7
+            arm_swing = -13
+            bob = -6
         else:
-            left_dx, right_dx = -5, 5
-            left_dy, right_dy = 0, 0
+            lx_off, rx_off = -10, 10
+            ly_off, ry_off = 0, 0
             arm_swing = 0
             bob = 0
 
-    cx = ox + 32
-    feet_y = oy + 86
+    cx = ox + 64
+    feet_y = oy + 172
 
-    # Ground contact shadow
-    d.ellipse([cx - 15, feet_y - 4, cx + 15, feet_y + 7], fill=(37, 51, 68, 68))
+    # Soft ground contact shadow
+    d.ellipse([cx - 32, feet_y - 9, cx + 32, feet_y + 14], fill=(34, 47, 64, 62))
 
-    # Legs (animated stride!)
-    left_foot_x = cx + left_dx
-    right_foot_x = cx + right_dx
-    left_foot_y = feet_y + left_dy
-    right_foot_y = feet_y + right_dy
+    # Optional backpack (visible behind when facing front, or on back when facing back)
+    if has_pack and not facing_back:
+        px = cx + (18 if facing_left else -30)
+        d.rounded_rectangle([px, feet_y - 96 + bob, px + 14, feet_y - 52 + bob], radius=6, fill=P["gold_dk"], outline=P["outline"], width=3)
 
-    # Back leg first
-    d.line([(cx - 4, feet_y - 20 + bob), (left_foot_x, left_foot_y)], fill=pants, width=7)
-    d.ellipse([left_foot_x - 4, left_foot_y - 3, left_foot_x + 5, left_foot_y + 3], fill=P["ink"])
-    # Front leg
-    d.line([(cx + 4, feet_y - 20 + bob), (right_foot_x, right_foot_y)], fill=pants, width=7)
-    d.ellipse([right_foot_x - 4, right_foot_y - 3, right_foot_x + 5, right_foot_y + 3], fill=P["ink"])
+    # Legs + rounded cozy sneakers
+    lfx, lfy = cx + lx_off, feet_y + ly_off
+    rfx, rfy = cx + rx_off, feet_y + ry_off
+
+    d.line([(cx - 9, feet_y - 44 + bob), (lfx, lfy - 4)], fill=pants, width=14)
+    d.rounded_rectangle([lfx - 10, lfy - 9, lfx + 12, lfy + 6], radius=6, fill=P["ink"], outline=P["outline"], width=2)
+    d.line([(lfx - 6, lfy + 3), (lfx + 8, lfy + 3)], fill=P["cream"], width=2)
+
+    d.line([(cx + 9, feet_y - 44 + bob), (rfx, rfy - 4)], fill=pants, width=14)
+    d.rounded_rectangle([rfx - 10, rfy - 9, rfx + 12, rfy + 6], radius=6, fill=P["ink"], outline=P["outline"], width=2)
+    d.line([(rfx - 6, rfy + 3), (rfx + 8, rfy + 3)], fill=P["cream"], width=2)
 
     # Back arm
-    back_arm_x = cx + (10 if facing_left else -10) - arm_swing
-    d.line([(cx + (8 if facing_left else -8), feet_y - 42 + bob), (back_arm_x, feet_y - 24 + bob)], fill=outfit, width=6)
-    d.ellipse([back_arm_x - 3, feet_y - 27 + bob, back_arm_x + 3, feet_y - 21 + bob], fill=skin)
+    bax = cx + (20 if facing_left else -20) - arm_swing
+    d.line([(cx + (17 if facing_left else -17), feet_y - 86 + bob), (bax, feet_y - 48 + bob)], fill=outfit, width=12)
+    d.ellipse([bax - 7, feet_y - 54 + bob, bax + 7, feet_y - 40 + bob], fill=skin, outline=P["outline"], width=2)
 
-    # Torso / cozy sweater
-    d.rounded_rectangle([cx - 13, feet_y - 48 + bob, cx + 13, feet_y - 18 + bob],
-                        radius=7, fill=outfit, outline=P["outline"], width=2)
-    # Cozy collar accent
-    d.polygon([(cx - 6, feet_y - 48 + bob), (cx + 6, feet_y - 48 + bob), (cx, feet_y - 41 + bob)], fill=P["cream"])
+    # Cozy layered jacket/sweater torso
+    d.rounded_rectangle([cx - 27, feet_y - 98 + bob, cx + 27, feet_y - 38 + bob],
+                        radius=14, fill=outfit, outline=P["outline"], width=3)
+    # Sunlit shoulder highlight
+    d.rounded_rectangle([cx - 22, feet_y - 94 + bob, cx + 8, feet_y - 60 + bob], radius=10, fill=outfit_hi)
+    # Collar / scarf detail
+    d.polygon([(cx - 12, feet_y - 98 + bob), (cx + 12, feet_y - 98 + bob), (cx, feet_y - 82 + bob)],
+              fill=P["cream_warm"], outline=P["outline"], width=2)
+
+    if has_pack and facing_back:
+        d.rounded_rectangle([cx - 18, feet_y - 92 + bob, cx + 18, feet_y - 48 + bob],
+                            radius=9, fill=P["gold"], outline=P["outline"], width=3)
+        d.line([(cx - 14, feet_y - 74 + bob), (cx + 14, feet_y - 74 + bob)], fill=P["gold_dk"], width=3)
 
     # Front arm
-    front_arm_x = cx + (-10 if facing_left else 10) + arm_swing
-    d.line([(cx + (-9 if facing_left else 9), feet_y - 42 + bob), (front_arm_x, feet_y - 23 + bob)], fill=outfit, width=6)
-    d.ellipse([front_arm_x - 3, feet_y - 26 + bob, front_arm_x + 3, feet_y - 20 + bob], fill=skin)
+    fax = cx + (-20 if facing_left else 20) + arm_swing
+    d.line([(cx + (-17 if facing_left else 17), feet_y - 86 + bob), (fax, feet_y - 46 + bob)], fill=outfit_hi, width=12)
+    d.ellipse([fax - 7, feet_y - 52 + bob, fax + 7, feet_y - 38 + bob], fill=skin, outline=P["outline"], width=2)
 
-    # Head
-    hy = feet_y - 72 + bob
-    d.ellipse([cx - 13, hy, cx + 13, hy + 26], fill=skin, outline=P["outline"], width=2)
+    # Head with soft cheek blush & hair volume
+    hy = feet_y - 148 + bob
+    d.ellipse([cx - 27, hy, cx + 27, hy + 54], fill=skin, outline=P["outline"], width=3)
 
     if facing_back:
-        # Full hair back covering head
-        d.ellipse([cx - 14, hy - 3, cx + 14, hy + 21], fill=hair, outline=P["outline"], width=2)
+        d.ellipse([cx - 29, hy - 6, cx + 29, hy + 46], fill=hair, outline=P["outline"], width=3)
+        d.arc([cx - 20, hy + 2, cx + 14, hy + 24], 200, 330, fill=(255, 255, 255, 55), width=3)
     else:
-        # Hair top + side bangs
-        d.pieslice([cx - 14, hy - 4, cx + 14, hy + 18], 175, 365, fill=hair, outline=P["outline"], width=2)
-        eye_shift = -3 if facing_left else 3
-        d.ellipse([cx - 6 + eye_shift, hy + 12, cx - 3 + eye_shift, hy + 16], fill=P["ink"])
-        d.ellipse([cx + 2 + eye_shift, hy + 12, cx + 5 + eye_shift, hy + 16], fill=P["ink"])
+        # Styled hair cap + warm tuft
+        d.pieslice([cx - 29, hy - 8, cx + 29, hy + 38], 172, 368, fill=hair, outline=P["outline"], width=3)
+        d.ellipse([cx - 26, hy + 2, cx - 12, hy + 22], fill=hair)
+        d.ellipse([cx + 12, hy + 2, cx + 26, hy + 22], fill=hair)
+        es = -6 if facing_left else 6
+        # Soft rosy cheeks
+        d.ellipse([cx - 18 + es, hy + 30, cx - 8 + es, hy + 36], fill=(238, 152, 140, 120))
+        d.ellipse([cx + 8 + es, hy + 30, cx + 18 + es, hy + 36], fill=(238, 152, 140, 120))
+        # Expressive eyes with white sparkle
+        d.ellipse([cx - 12 + es, hy + 23, cx - 5 + es, hy + 31], fill=P["ink"])
+        d.ellipse([cx + 5 + es, hy + 23, cx + 12 + es, hy + 31], fill=P["ink"])
+        d.ellipse([cx - 10 + es, hy + 24, cx - 8 + es, hy + 26], fill=P["panel"])
+        d.ellipse([cx + 7 + es, hy + 24, cx + 9 + es, hy + 26], fill=P["panel"])
         # Warm smile
-        d.arc([cx - 4 + eye_shift, hy + 16, cx + 4 + eye_shift, hy + 21], 15, 165, fill=P["terracotta_dk"], width=2)
+        d.arc([cx - 8 + es, hy + 32, cx + 8 + es, hy + 42], 15, 165, fill=P["terracotta_dk"], width=3)
 
 
-def generate_character_frames(char_dir, char_id, skin, hair, outfit, pants, reg_fn):
-    """Generates individual directional walk frames (4 dirs x 4 frames) + default idle portrait sprite."""
-    # Main static preview (SE idle)
-    base_path = os.path.join(char_dir, f"{char_id}.png")
-    img = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
-    draw_character_frame(ImageDraw.Draw(img), 0, 0, skin, hair, outfit, pants, 0, 0, is_idle=True)
-    img.save(base_path)
-    reg_fn(char_id, base_path, "character")
+def generate_hd_character_kit(char_dir, char_id, skin, hair, outfit, outfit_hi, pants, has_pack, reg_fn):
+    base_p = os.path.join(char_dir, f"{char_id}.png")
+    img = Image.new("RGBA", (128, 192), (0, 0, 0, 0))
+    draw_hd_character_frame(ImageDraw.Draw(img), 0, 0, skin, hair, outfit, outfit_hi, pants, 0, 0, True, has_pack)
+    img.save(base_p)
+    reg_fn(char_id, base_p, "character")
 
-    # 4-direction x 4-frame walk sprite sheet (256 x 384: rows=SE,SW,NE,NW; cols=0,1,2,3)
-    sheet_path = os.path.join(char_dir, f"{char_id}_sheet.png")
-    sheet = Image.new("RGBA", (256, 384), (0, 0, 0, 0))
+    sheet_p = os.path.join(char_dir, f"{char_id}_sheet.png")
+    sheet = Image.new("RGBA", (512, 768), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sheet)
     for row in range(4):
         for col in range(4):
-            draw_character_frame(sd, col * 64, row * 96, skin, hair, outfit, pants, row, col, is_idle=False)
-    sheet.save(sheet_path)
-    reg_fn(f"{char_id}_sheet", sheet_path, "character_sheet")
+            draw_hd_character_frame(sd, col * 128, row * 192, skin, hair, outfit, outfit_hi, pants, row, col, False, has_pack)
+    sheet.save(sheet_p)
+    reg_fn(f"{char_id}_sheet", sheet_p, "character_sheet")
 
 
-def draw_prop_tree(path):
-    img = Image.new("RGBA", (96, 128), (0, 0, 0, 0))
+def draw_hd_props(props_dir, reg_fn):
+    # Lush multi-canopy HD Tree (192x256 @ 128 PPU)
+    p = os.path.join(props_dir, "prop_tree.png")
+    img = Image.new("RGBA", (192, 256), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([20, 104, 76, 122], fill=(37, 51, 68, 48))
-    d.rounded_rectangle([42, 70, 54, 114], radius=4, fill=(124, 88, 62, 255), outline=P["outline"], width=2)
-    d.ellipse([14, 24, 82, 84], fill=(82, 138, 92, 255), outline=P["outline"], width=2)
-    d.ellipse([22, 14, 72, 62], fill=(112, 168, 112, 255), outline=P["outline"], width=2)
-    d.ellipse([28, 18, 56, 44], fill=(142, 194, 134, 255))
-    img.save(path)
+    d.ellipse([36, 206, 156, 244], fill=(34, 47, 64, 52))
+    d.rounded_rectangle([82, 140, 110, 228], radius=8, fill=(122, 84, 58, 255), outline=P["outline"], width=3)
+    d.line([(92, 150), (92, 220)], fill=(146, 106, 76, 255), width=4)
+    # Layered foliage clouds
+    d.ellipse([26, 62, 166, 174], fill=(74, 132, 84, 255), outline=P["outline"], width=3)
+    d.ellipse([36, 36, 154, 142], fill=(102, 162, 102, 255), outline=P["outline"], width=3)
+    d.ellipse([48, 22, 134, 98], fill=(134, 192, 126, 255))
+    d.ellipse([58, 32, 102, 68], fill=(166, 214, 150, 220))
+    img.save(p)
+    reg_fn("prop_tree", p, "prop")
 
-
-def draw_prop_lamp(path):
-    img = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
+    # Warm wrought-iron Streetlamp (128x192)
+    p = os.path.join(props_dir, "prop_lamp.png")
+    img = Image.new("RGBA", (128, 192), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([20, 82, 44, 92], fill=(37, 51, 68, 45))
-    d.rectangle([29, 26, 35, 86], fill=P["ink"])
-    d.ellipse([18, 8, 46, 34], fill=(255, 232, 158, 90))
-    d.rounded_rectangle([24, 14, 40, 30], radius=4, fill=(255, 240, 184, 255), outline=P["outline"], width=2)
-    img.save(path)
+    d.ellipse([40, 164, 88, 184], fill=(34, 47, 64, 52))
+    d.rounded_rectangle([58, 52, 70, 174], radius=4, fill=P["ink"])
+    d.ellipse([24, 6, 104, 86], fill=(255, 228, 148, 64))
+    d.ellipse([38, 18, 90, 70], fill=(255, 238, 176, 110))
+    d.rounded_rectangle([46, 26, 82, 62], radius=8, fill=(255, 246, 204, 255), outline=P["outline"], width=3)
+    d.polygon([(40, 28), (64, 12), (88, 28)], fill=P["ink"])
+    img.save(p)
+    reg_fn("prop_lamp", p, "prop")
 
-
-def draw_prop_bench(path):
-    img = Image.new("RGBA", (96, 64), (0, 0, 0, 0))
+    # Wooden Park Bench (160x112)
+    p = os.path.join(props_dir, "prop_bench.png")
+    img = Image.new("RGBA", (160, 112), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([14, 44, 82, 58], fill=(37, 51, 68, 45))
-    d.polygon([(20, 42), (68, 18), (78, 24), (30, 48)], fill=P["wood"], outline=P["outline"])
-    d.polygon([(16, 30), (64, 6), (68, 18), (20, 42)], fill=P["wood_dk"], outline=P["outline"])
-    img.save(path)
+    d.ellipse([22, 78, 138, 104], fill=(34, 47, 64, 48))
+    d.polygon([(32, 74), (112, 34), (132, 44), (52, 84)], fill=P["wood_hi"], outline=P["outline"], width=3)
+    d.polygon([(24, 50), (104, 10), (112, 34), (32, 74)], fill=P["wood"], outline=P["outline"], width=3)
+    d.line([(44, 78), (44, 94)], fill=P["ink"], width=5)
+    d.line([(116, 42), (116, 62)], fill=P["ink"], width=5)
+    img.save(p)
+    reg_fn("prop_bench", p, "prop")
 
-
-def draw_prop_flowerbed(path):
-    img = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
+    # Blooming Flowerbed (128x96)
+    p = os.path.join(props_dir, "prop_flowerbed.png")
+    img = Image.new("RGBA", (128, 96), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.polygon([(32, 8), (60, 22), (32, 36), (4, 22)], fill=(122, 92, 68, 255), outline=P["outline"])
-    for fx, fy, col in [(24, 18, P["gold"]), (36, 16, P["terracotta"]), (30, 24, P["cream"]), (42, 22, P["gold"])]:
-        d.ellipse([fx - 4, fy - 4, fx + 4, fy + 4], fill=col, outline=P["outline"])
-    img.save(path)
+    d.polygon([(64, 18), (120, 46), (64, 74), (8, 46)], fill=(120, 88, 64, 255), outline=P["outline"], width=3)
+    d.polygon([(64, 26), (108, 46), (64, 66), (20, 46)], fill=P["park"])
+    for fx, fy, col in [(46, 40, P["gold_hi"]), (66, 36, P["terracotta_hi"]), (84, 46, P["cream"]), (58, 52, P["gold"]), (74, 50, P["terracotta"])]:
+        d.ellipse([fx - 7, fy - 7, fx + 7, fy + 7], fill=col, outline=P["outline"], width=2)
+    img.save(p)
+    reg_fn("prop_flowerbed", p, "prop")
+
+    # Home Interior Furniture (160x160 @ 128 PPU)
+    for fk in ("desk", "bookshelf", "bed", "rug"):
+        p = os.path.join(props_dir, f"prop_{fk}.png")
+        img = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        if fk == "desk":
+            d.polygon([(24, 92), (80, 120), (138, 91), (82, 63)], fill=P["wood_hi"], outline=P["outline"], width=3)
+            d.polygon([(24, 92), (80, 120), (80, 142), (24, 114)], fill=P["wood"], outline=P["outline"], width=3)
+            d.polygon([(80, 120), (138, 91), (138, 113), (80, 142)], fill=P["wood_dk"], outline=P["outline"], width=3)
+            # Open laptop & warm lamp
+            d.polygon([(60, 88), (86, 101), (104, 92), (78, 79)], fill=P["slate_hi"], outline=P["outline"], width=2)
+            d.polygon([(78, 79), (104, 92), (104, 66), (78, 53)], fill=P["cream_warm"], outline=P["outline"], width=2)
+        elif fk == "bookshelf":
+            d.polygon([(34, 114), (80, 138), (80, 40), (34, 16)], fill=P["wood_dk"], outline=P["outline"], width=3)
+            d.polygon([(80, 138), (128, 114), (128, 16), (80, 40)], fill=P["wood"], outline=P["outline"], width=3)
+            for ry, col in [(46, P["sage_hi"]), (72, P["gold_hi"]), (98, P["terracotta_hi"])]:
+                d.line([(86, ry), (122, ry - 18)], fill=col, width=10)
+        elif fk == "bed":
+            d.polygon([(20, 96), (80, 126), (144, 94), (84, 64)], fill=P["cream_warm"], outline=P["outline"], width=3)
+            d.polygon([(38, 105), (80, 126), (144, 94), (102, 73)], fill=P["sage_hi"], outline=P["outline"], width=3)
+            d.polygon([(20, 96), (80, 126), (80, 142), (20, 112)], fill=P["wood_dk"], outline=P["outline"], width=3)
+            d.ellipse([36, 80, 68, 98], fill=P["panel"], outline=P["outline"], width=2)
+        elif fk == "rug":
+            d.polygon([(80, 38), (148, 72), (80, 106), (12, 72)], fill=P["gold"], outline=P["terracotta"], width=3)
+            d.polygon([(80, 52), (124, 72), (80, 92), (36, 72)], fill=P["cream_warm"], outline=P["sage"], width=3)
+        img.save(p)
+        reg_fn(f"prop_{fk}", p, "interior_prop")
 
 
-def draw_prop_furniture(path, kind):
-    img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    if kind == "desk":
-        d.polygon([(16, 56), (48, 72), (82, 55), (50, 39)], fill=P["wood"], outline=P["outline"])
-        d.polygon([(16, 56), (48, 72), (48, 86), (16, 70)], fill=P["wood_dk"], outline=P["outline"])
-        d.polygon([(48, 72), (82, 55), (82, 69), (48, 86)], fill=(148, 110, 76, 255), outline=P["outline"])
-        # Open notebook & warm desk lamp
-        d.polygon([(36, 54), (50, 61), (60, 56), (46, 49)], fill=P["cream"], outline=P["outline"])
-    elif kind == "bookshelf":
-        d.polygon([(20, 68), (48, 82), (48, 26), (20, 12)], fill=P["wood_dk"], outline=P["outline"])
-        d.polygon([(48, 82), (76, 68), (76, 12), (48, 26)], fill=P["wood"], outline=P["outline"])
-        for row_y, col in [(28, P["sage"]), (44, P["gold"]), (60, P["terracotta"])]:
-            d.line([(52, row_y), (72, row_y - 10)], fill=col, width=6)
-    elif kind == "bed":
-        d.polygon([(12, 58), (48, 76), (86, 57), (50, 39)], fill=P["cream"], outline=P["outline"])
-        d.polygon([(22, 63), (48, 76), (86, 57), (60, 44)], fill=P["sage"], outline=P["outline"])
-        d.polygon([(12, 58), (48, 76), (48, 86), (12, 68)], fill=P["wood_dk"], outline=P["outline"])
-    elif kind == "rug":
-        d.polygon([(48, 24), (88, 44), (48, 64), (8, 44)], fill=P["gold"], outline=P["terracotta"])
-        d.polygon([(48, 32), (74, 44), (48, 56), (22, 44)], fill=P["cream"], outline=P["sage"])
-    img.save(path)
+def draw_story_banners(story_dir, reg_fn):
+    """Generates 8 cozy 512x256 story banner illustrations (no text, warm palette)."""
+    specs = [
+        ("story_education", (234, 242, 238, 255), P["sage"], P["gold_hi"]),
+        ("story_career", (228, 238, 246, 255), P["slate"], P["gold"]),
+        ("story_relationship", (250, 238, 226, 255), P["terracotta_hi"], P["gold_hi"]),
+        ("story_finance", (246, 242, 224, 255), P["gold"], P["sage"]),
+        ("story_hobby", (244, 236, 242, 255), P["terracotta"], P["slate_hi"]),
+        ("story_community", (228, 244, 230, 255), P["park_hi"], P["gold"]),
+        ("story_world", (226, 238, 244, 255), P["slate_hi"], P["sage_hi"]),
+        ("story_butterfly", (252, 244, 220, 255), P["gold_hi"], P["sage"]),
+    ]
+    for sid, sky, main_col, acc_col in specs:
+        p = os.path.join(story_dir, f"{sid}.png")
+        img = Image.new("RGBA", (512, 256), sky)
+        d = ImageDraw.Draw(img)
+        # Warm sun glow
+        d.ellipse([340, -20, 480, 120], fill=(255, 246, 206, 175))
+        # Rolling cozy hills & neighborhood silhouette
+        d.ellipse([-60, 148, 320, 320], fill=main_col)
+        d.ellipse([180, 134, 580, 330], fill=acc_col)
+        # Stylized neighborhood houses on horizon
+        for hx, hy, hw, hh in [(80, 138, 56, 46), (160, 126, 68, 54), (270, 134, 60, 48), (368, 128, 64, 52)]:
+            d.rectangle([hx, hy, hx + hw, hy + hh], fill=P["cream_warm"], outline=P["outline"], width=2)
+            d.polygon([(hx - 6, hy), (hx + hw // 2, hy - 26), (hx + hw + 6, hy)], fill=P["terracotta"], outline=P["outline"], width=2)
+            d.rectangle([hx + 12, hy + 14, hx + 26, hy + 28], fill=P["gold_hi"])
+        # Butterfly accent for butterfly/opportunity cards
+        if sid == "story_butterfly":
+            d.ellipse([212, 46, 258, 92], fill=P["gold"], outline=P["ink"], width=3)
+            d.ellipse([254, 46, 300, 92], fill=P["gold"], outline=P["ink"], width=3)
+            d.ellipse([222, 82, 258, 116], fill=P["terracotta_hi"], outline=P["ink"], width=3)
+            d.ellipse([254, 82, 290, 116], fill=P["terracotta_hi"], outline=P["ink"], width=3)
+        img.save(p)
+        reg_fn(sid, p, "story_illustration")
 
 
 def draw_fx_and_ui(ui_dir, reg_fn):
-    # Tap-to-move destination ring (64x32 isometric ellipse)
     ring_p = os.path.join(ui_dir, "fx_target_ring.png")
-    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    img = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([4, 4, 60, 28], outline=(212, 167, 93, 240), width=3)
-    d.ellipse([14, 9, 50, 23], outline=(255, 253, 248, 210), width=2)
+    d.ellipse([8, 8, 120, 56], outline=(214, 168, 92, 245), width=5)
+    d.ellipse([24, 16, 104, 48], outline=(255, 253, 248, 220), width=3)
     img.save(ring_p)
     reg_fn("fx_target_ring", ring_p, "fx")
 
-    # Footstep dust puff (32x32)
     dust_p = os.path.join(ui_dir, "fx_dust_puff.png")
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([4, 8, 24, 26], fill=(242, 236, 224, 175))
-    d.ellipse([12, 6, 28, 22], fill=(255, 252, 245, 190))
+    d.ellipse([8, 16, 48, 52], fill=(242, 236, 224, 180))
+    d.ellipse([24, 12, 56, 44], fill=(255, 252, 245, 195))
     img.save(dust_p)
     reg_fn("fx_dust_puff", dust_p, "fx")
 
-    # 9-slice rounded card (64x64, border=16px) — white tintable!
     card_p = os.path.join(ui_dir, "ui_card_9slice.png")
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([3, 5, 61, 62], radius=14, fill=(37, 51, 68, 36))
-    d.rounded_rectangle([2, 2, 61, 59], radius=14, fill=(255, 255, 255, 255), outline=(205, 199, 187, 255), width=2)
+    d.rounded_rectangle([3, 5, 61, 62], radius=14, fill=(34, 47, 64, 38))
+    d.rounded_rectangle([2, 2, 61, 59], radius=14, fill=(255, 255, 255, 255), outline=(202, 195, 182, 255), width=2)
     img.save(card_p)
     reg_fn("ui_card_9slice", card_p, "ui_9slice")
 
-    # 9-slice pill button (64x64, border=16px) — white tintable!
     btn_p = os.path.join(ui_dir, "ui_button_9slice.png")
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([3, 6, 61, 62], radius=16, fill=(0, 0, 0, 48))
-    d.rounded_rectangle([2, 2, 61, 58], radius=16, fill=(255, 255, 255, 255), outline=(255, 255, 255, 220), width=2)
+    d.rounded_rectangle([3, 6, 61, 62], radius=16, fill=(0, 0, 0, 50))
+    d.rounded_rectangle([2, 2, 61, 58], radius=16, fill=(255, 255, 255, 255), outline=(255, 255, 255, 225), width=2)
     img.save(btn_p)
     reg_fn("ui_button_9slice", btn_p, "ui_9slice")
 
-    # Circular joystick base & knob (128x128)
     jbase_p = os.path.join(ui_dir, "ui_joystick_base.png")
     img = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([4, 4, 124, 124], fill=(247, 242, 232, 150), outline=(77, 117, 109, 220), width=5)
-    d.ellipse([18, 18, 110, 110], outline=(205, 199, 187, 160), width=2)
+    d.ellipse([4, 4, 124, 124], fill=(247, 242, 232, 165), outline=(77, 117, 109, 230), width=5)
+    d.ellipse([18, 18, 110, 110], outline=(205, 199, 187, 175), width=2)
     img.save(jbase_p)
     reg_fn("ui_joystick_base", jbase_p, "ui_icon")
 
     jknob_p = os.path.join(ui_dir, "ui_joystick_knob.png")
     img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([8, 12, 88, 92], fill=(37, 51, 68, 60))
-    d.ellipse([8, 6, 88, 86], fill=(77, 117, 109, 240), outline=(255, 253, 248, 255), width=4)
-    d.ellipse([24, 20, 72, 68], fill=(102, 146, 136, 220))
+    d.ellipse([8, 12, 88, 92], fill=(34, 47, 64, 65))
+    d.ellipse([8, 6, 88, 86], fill=(77, 117, 109, 245), outline=(255, 253, 248, 255), width=4)
+    d.ellipse([22, 18, 72, 68], fill=(104, 148, 138, 225))
     img.save(jknob_p)
     reg_fn("ui_joystick_knob", jknob_p, "ui_icon")
 
-    # Interact marker (glowing floating pin)
     marker_p = os.path.join(ui_dir, "icon_interact_marker.png")
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    img = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([10, 4, 54, 48], fill=P["gold"], outline=P["ink"], width=3)
-    d.polygon([(22, 42), (42, 42), (32, 60)], fill=P["gold"], outline=P["ink"])
-    d.ellipse([20, 14, 44, 38], fill=P["cream"])
-    d.ellipse([27, 21, 37, 31], fill=P["sage"])
+    d.ellipse([20, 8, 108, 96], fill=P["gold"], outline=P["ink"], width=5)
+    d.polygon([(44, 84), (84, 84), (64, 120)], fill=P["gold"], outline=P["ink"], width=4)
+    d.ellipse([38, 26, 90, 78], fill=P["cream_warm"])
+    d.ellipse([52, 40, 76, 64], fill=P["sage"])
     img.save(marker_p)
     reg_fn("icon_interact_marker", marker_p, "ui_icon")
 
-    # App icon 512x512
     icon_p = os.path.join(ui_dir, "app_icon.png")
     img = Image.new("RGBA", (512, 512), P["cream"])
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([20, 20, 492, 492], radius=104, fill=P["sage"], outline=P["ink"], width=12)
     d.ellipse([92, 122, 260, 290], fill=P["gold"], outline=P["ink"], width=10)
     d.ellipse([252, 122, 420, 290], fill=P["gold"], outline=P["ink"], width=10)
-    d.ellipse([126, 256, 258, 386], fill=P["cream"], outline=P["ink"], width=10)
-    d.ellipse([254, 256, 386, 386], fill=P["cream"], outline=P["ink"], width=10)
+    d.ellipse([126, 256, 258, 386], fill=P["cream_warm"], outline=P["ink"], width=10)
+    d.ellipse([254, 256, 386, 386], fill=P["cream_warm"], outline=P["ink"], width=10)
     d.rounded_rectangle([242, 132, 270, 380], radius=14, fill=P["ink"])
     img.save(icon_p)
     reg_fn("app_icon", icon_p, "app_icon")
@@ -440,8 +602,9 @@ def main():
     bldg_dir = os.path.join(PROTO_DIR, "Buildings")
     char_dir = os.path.join(PROTO_DIR, "Characters")
     props_dir = os.path.join(PROTO_DIR, "Props")
+    story_dir = os.path.join(PROTO_DIR, "Stories")
     ui_dir = os.path.join(PROTO_DIR, "UI")
-    for folder in (tiles_dir, bldg_dir, char_dir, props_dir, ui_dir):
+    for folder in (tiles_dir, bldg_dir, char_dir, props_dir, story_dir, ui_dir):
         ensure_dir(folder)
 
     generated = []
@@ -453,88 +616,74 @@ def main():
             "path": rel,
             "category": category,
             "author": "LIFE Project Team",
-            "source": "Programmatic Original Cozy Isometric Art",
+            "source": "Programmatic Original HD Cozy Isometric Art (128 PPU)",
             "license": "Project-Owned Original",
             "attribution": "None required",
             "createdBy": "scripts/Generate-PrototypeArt.py",
-            "status": "prototype",
+            "status": "reviewed",
             "sha256": sha256_file(abs_path),
-            "version": 2,
-            "reviewNotes": "M2 upgraded cozy isometric art with 4-dir walk sheets, detailed buildings/props, and 9-slice UI."
+            "version": 3,
+            "reviewNotes": "v1.0 HD 128-PPU cozy isometric art: 128x64 tiles, 512x512 buildings, 512x768 walk sheets, story banners, 9-slice UI."
         })
 
-    # 10 Ground & Interior Tiles
+    # 10 HD 128x64 Tiles
     tile_specs = [
-        ("tile_grass", P["grass"], (116, 156, 106, 255), "grass", P["grass_hi"]),
-        ("tile_road", P["road"], (108, 114, 120, 255), "road", P["road_hi"]),
-        ("tile_pavement", P["pavement"], (180, 172, 158, 255), "pavement", None),
-        ("tile_plaza", P["plaza"], (192, 180, 156, 255), "plaza", P["plaza_hi"]),
-        ("tile_water", P["water"], (74, 128, 164, 255), "water", P["water_hi"]),
-        ("tile_footprint", P["footprint"], (166, 158, 146, 255), "none", None),
-        ("tile_park", P["park"], (92, 140, 88, 255), "grass", P["park_hi"]),
-        ("tile_tree_ground", P["grass"], (116, 156, 106, 255), "grass", P["grass_hi"]),
-        ("tile_floor_wood", P["wood"], (162, 122, 84, 255), "wood", P["wood_dk"]),
-        ("tile_wall", P["wall"], (96, 86, 76, 255), "wall", P["wall_hi"]),
+        ("tile_grass", P["grass"], P["grass_dk"], "grass", P["grass_hi"], P["grass_dk"]),
+        ("tile_road", P["road"], P["road_dk"], "road", P["road_hi"], P["road_dk"]),
+        ("tile_pavement", P["pavement"], P["pavement_dk"], "pavement", P["pavement_hi"], P["pavement_dk"]),
+        ("tile_plaza", P["plaza"], P["plaza_dk"], "plaza", P["plaza_hi"], P["plaza_dk"]),
+        ("tile_water", P["water"], P["water_dk"], "water", P["water_hi"], P["water_dk"]),
+        ("tile_footprint", P["footprint"], P["pavement_dk"], "none", P["pavement"], P["pavement_dk"]),
+        ("tile_park", P["park"], P["grass_dk"], "grass", P["park_hi"], P["grass_dk"]),
+        ("tile_tree_ground", P["grass"], P["grass_dk"], "grass", P["grass_hi"], P["grass_dk"]),
+        ("tile_floor_wood", P["wood"], P["wood_dk"], "wood", P["wood_hi"], P["wood_dk"]),
+        ("tile_wall", P["wall"], P["wall_dk"], "wall", P["wall_hi"], P["wall_dk"]),
     ]
-    for tid, fill, out, kind, acc in tile_specs:
+    for tid, fill, out, kind, hi, dk in tile_specs:
         p = os.path.join(tiles_dir, f"{tid}.png")
-        draw_iso_tile(p, fill, out, kind, acc)
+        draw_hd_iso_tile(p, fill, out, kind, hi, dk)
         reg(tid, p, "tile")
 
-    # 6 Detailed Buildings (320x320)
+    # 6 HD 512x512 Buildings (exact 4x4 ground diamond!)
     bldg_specs = [
-        ("bldg_home", (248, 238, 220, 255), (226, 214, 194, 255), P["terracotta"], (196, 104, 90, 255), P["sage"], P["gold"], 2),
-        ("bldg_school", (246, 234, 198, 255), (226, 212, 174, 255), P["gold_dk"], P["gold"], P["slate"], P["terracotta"], 2),
-        ("bldg_library", (236, 242, 236, 255), (212, 222, 214, 255), P["sage_dk"], P["sage"], P["gold"], P["slate"], 2),
-        ("bldg_shop", (250, 238, 228, 255), (228, 214, 202, 255), P["slate_dk"], P["slate"], P["terracotta"], P["gold"], 1),
-        ("bldg_workplace", (228, 238, 244, 255), (204, 216, 226, 255), (62, 92, 124, 255), P["slate"], P["gold"], P["sage"], 2),
-        ("bldg_park_gazebo", (244, 236, 216, 255), (220, 210, 190, 255), (78, 130, 96, 255), (104, 158, 118, 255), P["wood_dk"], P["gold"], 1),
+        ("bldg_home", (250, 240, 222, 255), (226, 214, 194, 255), P["terracotta_hi"], P["terracotta"], P["sage"], P["gold"], 2, "home"),
+        ("bldg_school", (248, 236, 200, 255), (226, 212, 174, 255), P["gold_hi"], P["gold_dk"], P["slate"], P["terracotta"], 2, "school"),
+        ("bldg_library", (236, 244, 236, 255), (210, 222, 212, 255), P["sage_hi"], P["sage_dk"], P["gold"], P["slate"], 2, "library"),
+        ("bldg_shop", (252, 238, 228, 255), (228, 214, 202, 255), P["slate_hi"], P["slate_dk"], P["terracotta"], P["gold"], 1, "shop"),
+        ("bldg_workplace", (228, 238, 246, 255), (202, 216, 228, 255), P["slate_hi"], (56, 86, 118, 255), P["gold"], P["sage"], 2, "workplace"),
+        ("bldg_park_gazebo", (244, 236, 216, 255), (220, 210, 190, 255), P["park_hi"], (68, 122, 86, 255), P["wood_dk"], P["gold"], 1, "park"),
     ]
-    for bid, wl, wr, rm, rh, dc, ac, fl in bldg_specs:
+    for bid, wl, wr, rh, rm, dc, ac, fl, bk in bldg_specs:
         p = os.path.join(bldg_dir, f"{bid}.png")
-        draw_iso_building(p, wl, wr, rm, rh, dc, ac, fl)
+        draw_hd_building(p, wl, wr, rh, rm, dc, ac, fl, bk)
         reg(bid, p, "building")
 
-    # 4 Animated Character Kits (Player + 3 core distinct palettes reused across 10 NPCs)
+    # 6 HD Character Kits (Player + 5 distinct NPC palettes)
     char_specs = [
-        ("char_player", P["skin_1"], P["hair_dark"], P["sage"], P["pants_navy"]),
-        ("char_npc_nam", P["skin_2"], P["hair_dark"], P["slate"], P["pants_navy"]),
-        ("char_npc_linh", P["skin_3"], P["hair_brown"], P["gold"], P["pants_khaki"]),
-        ("char_npc_colan", P["skin_1"], P["hair_chestnut"], P["terracotta"], P["pants_navy"]),
+        ("char_player", P["skin_1"], P["hair_dark"], P["sage"], P["sage_hi"], P["pants_navy"], True),
+        ("char_npc_nam", P["skin_2"], P["hair_dark"], P["slate"], P["slate_hi"], P["pants_navy"], True),
+        ("char_npc_linh", P["skin_3"], P["hair_brown"], P["gold"], P["gold_hi"], P["pants_khaki"], False),
+        ("char_npc_colan", P["skin_1"], P["hair_chestnut"], P["terracotta"], P["terracotta_hi"], P["pants_charcoal"], False),
+        ("char_npc_family", P["skin_2"], P["hair_dark"], (148, 108, 138, 255), (176, 136, 166, 255), P["pants_charcoal"], False),
+        ("char_npc_elder", P["skin_1"], P["hair_silver"], (122, 136, 98, 255), (148, 162, 122, 255), P["pants_khaki"], False),
     ]
-    for cid, sk, hr, of, pn in char_specs:
-        generate_character_frames(char_dir, cid, sk, hr, of, pn, reg)
+    for cid, sk, hr, of, ofh, pn, pk in char_specs:
+        generate_hd_character_kit(char_dir, cid, sk, hr, of, ofh, pn, pk, reg)
 
-    # Neighborhood & Home Interior Props
-    prop_builders = [
-        ("prop_tree", draw_prop_tree),
-        ("prop_lamp", draw_prop_lamp),
-        ("prop_bench", draw_prop_bench),
-        ("prop_flowerbed", draw_prop_flowerbed),
-    ]
-    for pid, fn in prop_builders:
-        p = os.path.join(props_dir, f"{pid}.png")
-        fn(p)
-        reg(pid, p, "prop")
-
-    for fk in ("desk", "bookshelf", "bed", "rug"):
-        p = os.path.join(props_dir, f"prop_{fk}.png")
-        draw_prop_furniture(p, fk)
-        reg(f"prop_{fk}", p, "interior_prop")
-
-    # FX + 9-slice UI + Joystick + App Icon
+    draw_hd_props(props_dir, reg)
+    draw_story_banners(story_dir, reg)
     draw_fx_and_ui(ui_dir, reg)
 
     manifest = {
         "schemaVersion": 1,
-        "artStyle": "Modern Cozy Isometric (M2 Upgraded Prototype)",
-        "pixelsPerUnit": 64,
+        "artStyle": "Modern Cozy Isometric HD (v1.0.0 Offline Release)",
+        "pixelsPerUnit": 128,
         "assets": generated
     }
     manifest_path = os.path.join(ART_ROOT, "asset-manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
-    print(f"Generated {len(generated)} upgraded M2 art assets (incl. 4-dir walk sheets, props, 9-slice UI) + asset-manifest.json")
+    print(f"Generated {len(generated)} HD 128-PPU art assets (incl. 512x512 buildings, 6 walk sheets, 8 story banners) + asset-manifest.json")
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ namespace Life.Editor
         private const string ManifestPath = "Assets/_Life/Art/asset-manifest.json";
         private const string ResourcesUiDir = "Assets/Resources/UI";
         private const string ResourcesCharsDir = "Assets/Resources/Characters";
+        private const string ResourcesStoriesDir = "Assets/Resources/Stories";
 
         [MenuItem("LIFE/2. Import Prototype Art")]
         public static void ImportAll()
@@ -28,8 +29,9 @@ namespace Life.Editor
             ProjectSetup.EnsureFolder("Assets/Resources");
             ProjectSetup.EnsureFolder(ResourcesUiDir);
             ProjectSetup.EnsureFolder(ResourcesCharsDir);
+            ProjectSetup.EnsureFolder(ResourcesStoriesDir);
 
-            // Mirror runtime-loaded UI/FX sprites & 4-dir character sheets into Assets/Resources
+            // Mirror runtime-loaded UI/FX sprites, 6 HD 4-dir character sheets, and 8 story card illustrations into Assets/Resources
             MirrorToResources(ProtoRoot + "/UI", ResourcesUiDir, new string[]
             {
                 "ui_card_9slice.png", "ui_button_9slice.png",
@@ -39,7 +41,15 @@ namespace Life.Editor
             MirrorToResources(ProtoRoot + "/Characters", ResourcesCharsDir, new string[]
             {
                 "char_player_sheet.png", "char_npc_nam_sheet.png",
-                "char_npc_linh_sheet.png", "char_npc_colan_sheet.png"
+                "char_npc_linh_sheet.png", "char_npc_colan_sheet.png",
+                "char_npc_family_sheet.png", "char_npc_elder_sheet.png"
+            });
+            MirrorToResources(ProtoRoot + "/Stories", ResourcesStoriesDir, new string[]
+            {
+                "story_education.png", "story_career.png",
+                "story_relationship.png", "story_family.png",
+                "story_finance.png", "story_hobby.png",
+                "story_community.png", "story_butterfly.png"
             });
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -48,10 +58,11 @@ namespace Life.Editor
             processed += ConfigureFolder(ProtoRoot);
             processed += ConfigureFolder(ResourcesUiDir);
             processed += ConfigureFolder(ResourcesCharsDir);
+            processed += ConfigureFolder(ResourcesStoriesDir);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[LIFE.Editor] AssetPipeline.ImportAll PASSED. Verified " + processed + " textures (incl. 4x4 walk sheets & 9-slice UI).");
+            Debug.Log("[LIFE.Editor] AssetPipeline.ImportAll PASSED. Verified " + processed + " HD 128-PPU textures (6 walk sheets, 8 story cards, 9-slice UI).");
         }
 
         private static void MirrorToResources(string srcDir, string dstDir, string[] fileNames)
@@ -80,7 +91,12 @@ namespace Life.Editor
                 bool isAppIcon = path.EndsWith("app_icon.png", StringComparison.OrdinalIgnoreCase);
                 bool isWalkSheet = path.EndsWith("_sheet.png", StringComparison.OrdinalIgnoreCase);
                 bool is9Slice = path.Contains("_9slice.png");
-                bool isBottomPivot = path.Contains("/Buildings/") || path.Contains("/Characters/") || path.Contains("/Props/");
+                bool isStoryBanner = path.Contains("/Stories/");
+                bool isBuilding = path.Contains("/Buildings/");
+                bool isPropOrChar = path.Contains("/Characters/") || path.Contains("/Props/");
+                bool isUiOnly = path.Contains("/UI/") && !path.Contains("fx_") && !path.Contains("icon_interact_marker");
+
+                float targetPpu = isStoryBanner ? 100f : (isUiOnly ? 64f : 128f);
 
                 bool dirty = false;
                 if (!isAppIcon && importer.textureType != TextureImporterType.Sprite)
@@ -88,9 +104,9 @@ namespace Life.Editor
                     importer.textureType = TextureImporterType.Sprite;
                     dirty = true;
                 }
-                if (Math.Abs(importer.spritePixelsPerUnit - 64f) > 0.01f)
+                if (Math.Abs(importer.spritePixelsPerUnit - targetPpu) > 0.01f)
                 {
-                    importer.spritePixelsPerUnit = 64f;
+                    importer.spritePixelsPerUnit = targetPpu;
                     dirty = true;
                 }
                 if (importer.mipmapEnabled)
@@ -108,10 +124,15 @@ namespace Life.Editor
                     importer.alphaIsTransparency = true;
                     dirty = true;
                 }
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed && (isWalkSheet || isBuilding || is9Slice))
+                {
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    dirty = true;
+                }
 
                 if (isWalkSheet)
                 {
-                    // Slice 256x384 into 4 rows (SE, SW, NE, NW) x 4 columns (64x96 each, bottom pivot)
+                    // Slice HD 512x768 into 4 rows (SE, SW, NE, NW) x 4 columns (128x192 each, bottom pivot)
                     importer.spriteImportMode = SpriteImportMode.Multiple;
                     List<SpriteMetaData> metas = new List<SpriteMetaData>();
                     for (int row = 0; row < 4; row++)
@@ -119,11 +140,11 @@ namespace Life.Editor
                         for (int col = 0; col < 4; col++)
                         {
                             // Unity texture Y=0 is bottom, PIL row 0 is top -> flip row index
-                            int texY = (3 - row) * 96;
+                            int texY = (3 - row) * 192;
                             metas.Add(new SpriteMetaData
                             {
                                 name = "d" + row + "_f" + col,
-                                rect = new Rect(col * 64, texY, 64, 96),
+                                rect = new Rect(col * 128, texY, 128, 192),
                                 alignment = (int)SpriteAlignment.Custom,
                                 pivot = new Vector2(0.5f, 0.10f)
                             });
@@ -143,7 +164,10 @@ namespace Life.Editor
                     }
                     TextureImporterSettings settings = new TextureImporterSettings();
                     importer.ReadTextureSettings(settings);
-                    Vector2 desiredPivot = isBottomPivot ? new Vector2(0.5f, 0.08f) : new Vector2(0.5f, 0.5f);
+                    // Buildings have base_y=486/512 => pivot 0.051 aligns south diamond vertex cleanly onto tile footprint!
+                    Vector2 desiredPivot = isBuilding
+                        ? new Vector2(0.5f, 0.051f)
+                        : (isPropOrChar ? new Vector2(0.5f, 0.10f) : new Vector2(0.5f, 0.5f));
                     Vector4 desiredBorder = is9Slice ? new Vector4(16f, 16f, 16f, 16f) : Vector4.zero;
 
                     if (settings.spriteMode != (int)SpriteImportMode.Single ||
