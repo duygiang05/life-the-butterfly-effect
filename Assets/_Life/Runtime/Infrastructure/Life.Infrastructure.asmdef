@@ -1,0 +1,17 @@
+{
+    "name": "Life.Infrastructure",
+    "rootNamespace": "Life.Infrastructure",
+    "references": [
+        "Life.Domain",
+        "Life.Application"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

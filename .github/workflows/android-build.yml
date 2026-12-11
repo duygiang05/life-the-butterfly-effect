@@ -1,0 +1,87 @@
+name: Android Preview Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Build Android Preview APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate JSON catalogs
+        run: python scripts/Validate-Catalog.py
+      - name: Verify Unity license secret
+        env:
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+        run: |
+          if [ "$HAS_LICENSE" != "true" ]; then
+            echo "UNITY_LICENSE secret is required for GameCI builds. See docs/BLOCKERS.md (BLOCKER-004)."
+            exit 1
+          fi
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            library-android-
+            library-
+      - name: Run Unity EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: editmode
+          unityVersion: auto
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v6.0.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: auto
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildMethod: Life.Editor.BuildAutomation.BuildAndroidFromGameCI
+      - name: Verify non-empty APK and generate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          find build -type f -name '*.apk' -size +0c -print0 | xargs -0 -r sha256sum > apk-checksums.txt
+          test -s apk-checksums.txt
+          cat apk-checksums.txt
+      - name: Upload APK and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIFE-Android-preview
+          path: |
+            build/**/*.apk
+            apk-checksums.txt
+          if-no-files-found: error
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIFE-Android-preview-logs
+          path: Logs/
+          if-no-files-found: warn

@@ -1,0 +1,85 @@
+name: Release Draft (Android Signed)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# Never cancel approved release builds
+concurrency:
+  group: release-${{ github.event.inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release-android:
+    name: Build Signed Android Release Draft
+    environment: release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate catalogs
+        run: python scripts/Validate-Catalog.py
+      - name: Verify release secrets
+        env:
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ "$HAS_LICENSE" != "true" ] || [ "$HAS_KEYSTORE" != "true" ]; then
+            echo "Missing UNITY_LICENSE or ANDROID_KEYSTORE_BASE64 in protected 'release' environment."
+            exit 1
+          fi
+      - name: Run Unity tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          testMode: all
+          unityVersion: auto
+      - name: Build Signed Android APK
+        uses: game-ci/unity-builder@v6.0.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: auto
+          targetPlatform: Android
+          androidExportType: androidPackage
+          androidKeystoreName: user.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+          buildMethod: Life.Editor.BuildAutomation.BuildAndroidFromGameCI
+      - name: Checksum release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          find build -type f \( -name '*.apk' -o -name '*.aab' \) -size +0c -print0 | xargs -0 -r sha256sum > release-checksums.txt
+          test -s release-checksums.txt
+      - name: Upload release artifacts (Draft only — publish requires explicit user approval)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIFE-Release-${{ github.event.inputs.tag }}
+          path: |
+            build/**/*.apk
+            build/**/*.aab
+            release-checksums.txt
+          if-no-files-found: error

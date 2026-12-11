@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="Life.Domain.StandaloneTests" tests="15" failures="0" timestamp="2026-12-11T17:32:00.7326248Z">
+  <testcase classname="Life.Domain.Tests" name="Pcg32_GoldenVector_And_StreamIsolation" time="0.004" />
+  <testcase classname="Life.Domain.Tests" name="CatalogValidator_ValidatesRealM1Catalog" time="0.051" />
+  <testcase classname="Life.Domain.Tests" name="CatalogValidator_RejectsInvalidTemplates" time="0.001" />
+  <testcase classname="Life.Domain.Tests" name="CreateLife_And_MoneyLedger_Invariant" time="0.101" />
+  <testcase classname="Life.Domain.Tests" name="PerformActivity_SameCommand_ApAndCash" time="0.074" />
+  <testcase classname="Life.Domain.Tests" name="AdvanceQuarter_FourQuarters_And_PendingBlock" time="0.195" />
+  <testcase classname="Life.Domain.Tests" name="ButterflyEffect_Memory_DelayedEffect_CausalLink" time="0.138" />
+  <testcase classname="Life.Domain.Tests" name="LivingNpc_IndependentOfScene" time="0.171" />
+  <testcase classname="Life.Domain.Tests" name="SaveLoad_MidPendingEvent_ExactHash" time="0.047" />
+  <testcase classname="Life.Domain.Tests" name="IdempotentCommand_Replay_And_Mismatch" time="0.036" />
+  <testcase classname="Life.Domain.Tests" name="CorruptSave_AutomaticBackupRecovery" time="0.070" />
+  <testcase classname="Life.Domain.Tests" name="PresentationSave_IndependentOfRevision" time="0.021" />
+  <testcase classname="Life.Domain.Tests" name="Determinism_SameSeedSameHash_And_Divergence" time="0.755" />
+  <testcase classname="Life.Domain.Tests" name="IsometricGridMap_Connectivity_And_AStar" time="0.053" />
+  <testcase classname="Life.Domain.Tests" name="StressSimulation_50SeededLives_NoInvariantViolation" time="3.787" />
+</testsuite>

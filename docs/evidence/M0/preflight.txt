@@ -1,0 +1,31 @@
+﻿=== LIFE Preflight Report (2026-12-12 00:31:49 +07:00) ===
+Project Root: D:\game 2d
+OS: Microsoft Windows NT 10.0.26300.0
+
+[Disk Space]
+  C: Free=9.2 GB, Used=251.71 GB
+  D: Free=118.21 GB, Used=77.1 GB
+
+[Git]
+  Version: git version 2.50.0.windows.1
+  Branch: HEAD fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree. Use '--' to separate paths from revisions, like this: 'git <command> [<revision>...] -- [<file>...]' | Commit: fatal: Needed a single revision
+
+[ProjectVersion]
+  m_EditorVersion: 6000.0.48f1
+
+[Unity Hub & Editor]
+  Unity Hub: NOT FOUND
+  Unity Editor: NOT FOUND (BLOCKER-001)
+
+[C# / .NET Tooling]
+  dotnet SDKs: (none)
+  .NET Framework csc.exe: True
+
+[Python]
+  Python: Python 3.12.6 | Pillow: 13.0.0
+
+[Android SDK / ADB]
+  ADB: C:\Users\PC\AppData\Local\Android\Sdk\platform-tools\adb.exe
+    * daemon not running; starting now at tcp:5037
+    * daemon started successfully
+    List of devices attached
