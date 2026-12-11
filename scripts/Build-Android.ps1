@@ -15,6 +15,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "_UnityCommon.ps1")
 
 $Unity = Resolve-UnityExe -ProjectRoot $ProjectRoot
+Initialize-WorkspaceTemp -ProjectRoot $ProjectRoot
 $LogsDir = Join-Path $ProjectRoot "Logs"
 $BuildDir = Join-Path $ProjectRoot "Builds\Android"
 New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
@@ -29,9 +30,15 @@ $env:LIFE_BUILD_MODE = $Mode
 $env:LIFE_BUILD_OUTPUT = $OutputApk
 
 Write-Output ("==> Building Android APK ({0}) -> {1}" -f $Mode, $OutputApk)
-& $Unity -batchmode -quit -nographics -projectPath $ProjectRoot -buildTarget Android -executeMethod Life.Editor.BuildAutomation.BuildAndroid -logFile $logFile
-if ($LASTEXITCODE -ne 0) {
-    throw ("Unity Android build failed with exit code {0}. See {1}" -f $LASTEXITCODE, $logFile)
+$code = Invoke-UnityBatch -UnityExe $Unity -Arguments @(
+    "-batchmode", "-quit", "-nographics",
+    "-projectPath", $ProjectRoot,
+    "-buildTarget", "Android",
+    "-executeMethod", "Life.Editor.BuildAutomation.BuildAndroid",
+    "-logFile", $logFile
+)
+if ($code -ne 0) {
+    throw ("Unity Android build failed with exit code {0}. See {1}" -f $code, $logFile)
 }
 
 if (-not (Test-Path $OutputApk)) {

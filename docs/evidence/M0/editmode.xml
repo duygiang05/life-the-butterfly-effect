@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0,1817736">
+  <test-suite type="TestSuite" id="1000" name="LIFE - The Butterfly Effect" fullname="LIFE - The Butterfly Effect" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.181774" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1006" name="Life.Tests.EditMode.dll" fullname="D:/game 2d/Library/ScriptAssemblies/Life.Tests.EditMode.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.175048" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="5808" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1007" name="Life" fullname="Life" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.174673" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1008" name="Tests" fullname="Life.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.174574" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1009" name="EditMode" fullname="Life.Tests.EditMode" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.174473" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="LifeDomainEditModeTests" fullname="Life.Tests.EditMode.LifeDomainEditModeTests" classname="Life.Tests.EditMode.LifeDomainEditModeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.173611" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1004" name="ButterflyEffect_HelpFriend_CreatesMemoryDelayedEffectAndCausalLink" fullname="Life.Tests.EditMode.LifeDomainEditModeTests.ButterflyEffect_HelpFriend_CreatesMemoryDelayedEffectAndCausalLink" methodname="ButterflyEffect_HelpFriend_CreatesMemoryDelayedEffectAndCausalLink" classname="Life.Tests.EditMode.LifeDomainEditModeTests" runstate="Runnable" seed="300152033" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.139829" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="M1Catalog_IsValidAndComplete" fullname="Life.Tests.EditMode.LifeDomainEditModeTests.M1Catalog_IsValidAndComplete" methodname="M1Catalog_IsValidAndComplete" classname="Life.Tests.EditMode.LifeDomainEditModeTests" runstate="Runnable" seed="498999569" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.008457" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="Pcg32_MatchesGoldenVector" fullname="Life.Tests.EditMode.LifeDomainEditModeTests.Pcg32_MatchesGoldenVector" methodname="Pcg32_MatchesGoldenVector" classname="Life.Tests.EditMode.LifeDomainEditModeTests" runstate="Runnable" seed="1310700469" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.000506" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="PilotNeighborhood_And_Home_BfsConnectedAndAStarValid" fullname="Life.Tests.EditMode.LifeDomainEditModeTests.PilotNeighborhood_And_Home_BfsConnectedAndAStarValid" methodname="PilotNeighborhood_And_Home_BfsConnectedAndAStarValid" classname="Life.Tests.EditMode.LifeDomainEditModeTests" runstate="Runnable" seed="2004177677" result="Passed" start-time="2026-12-11 18:41:25Z" end-time="2026-12-11 18:41:25Z" duration="0.009708" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/PC/AppData/LocalLow/LIFE Studio/LIFE - The Butterfly Effect\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

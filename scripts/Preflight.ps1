@@ -105,24 +105,17 @@ if (-not $hubFound) {
 $hasLicense = (Test-Path "$env:ProgramData\Unity\Unity_lic.ulf")
 Add-Line ("  Unity License File Present: {0}" -f $hasLicense)
 
-$editorRoots = Get-UnitySearchRoots
-$editors = New-Object System.Collections.Generic.List[string]
-foreach ($er in $editorRoots) {
-    if (Test-Path $er) {
-        Get-ChildItem $er -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-            $exe = Join-Path $_.FullName "Editor\Unity.exe"
-            if (Test-Path $exe) {
-                $editors.Add($exe)
-                if ($null -eq $unityFound) { $unityFound = $exe }
-                $androidDir = Join-Path $_.FullName "Editor\Data\PlaybackEngines\AndroidPlayer"
-                $hasAndroid = Test-Path $androidDir
-                $hasSdk = Test-Path (Join-Path $androidDir "SDK")
-                $hasNdk = Test-Path (Join-Path $androidDir "NDK")
-                $hasJdk = Test-Path (Join-Path $androidDir "OpenJDK")
-                Add-Line ("  Editor: {0} | Path={1} | Android={2} (SDK={3}, NDK={4}, OpenJDK={5})" -f $_.Name, $exe, $hasAndroid, $hasSdk, $hasNdk, $hasJdk)
-            }
-        }
-    }
+$editors = Find-AllUnityEditors
+foreach ($exe in $editors) {
+    if ($null -eq $unityFound) { $unityFound = $exe }
+    $editorDir = Split-Path -Parent $exe
+    $pv = (Get-Item $exe).VersionInfo.ProductVersion
+    $androidDir = Join-Path $editorDir "Data\PlaybackEngines\AndroidPlayer"
+    $hasAndroid = Test-Path $androidDir
+    $hasSdk = Test-Path (Join-Path $androidDir "SDK")
+    $hasNdk = Test-Path (Join-Path $androidDir "NDK")
+    $hasJdk = Test-Path (Join-Path $androidDir "OpenJDK")
+    Add-Line ("  Editor: {0} | Path={1} | Android={2} (SDK={3}, NDK={4}, OpenJDK={5})" -f $pv, $exe, $hasAndroid, $hasSdk, $hasNdk, $hasJdk)
 }
 if ($editors.Count -eq 0 -and $null -eq $unityFound) {
     Add-Line "  Unity Editor: NOT FOUND (BLOCKER-001)"

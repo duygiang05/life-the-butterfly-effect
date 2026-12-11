@@ -28,29 +28,44 @@ if ($DomainOnly) {
 # 2. Unity EditMode & PlayMode tests
 . (Join-Path $PSScriptRoot "_UnityCommon.ps1")
 $Unity = Resolve-UnityExe -ProjectRoot $ProjectRoot
+Initialize-WorkspaceTemp -ProjectRoot $ProjectRoot
 
 $editXml = Join-Path $LogsDir "editmode.xml"
 $editLog = Join-Path $LogsDir "editmode.log"
 Write-Output "==> Running Unity EditMode tests..."
-& $Unity -batchmode -nographics -projectPath $ProjectRoot -runTests -testPlatform EditMode -testResults $editXml -logFile $editLog
-if ($LASTEXITCODE -ne 0) {
-    throw ("Unity EditMode tests failed (exit {0}). See {1} and {2}" -f $LASTEXITCODE, $editXml, $editLog)
+$editCode = Invoke-UnityBatch -UnityExe $Unity -Arguments @(
+    "-batchmode", "-nographics",
+    "-projectPath", $ProjectRoot,
+    "-runTests", "-testPlatform", "EditMode",
+    "-testResults", $editXml,
+    "-logFile", $editLog
+)
+if ($editCode -ne 0) {
+    throw ("Unity EditMode tests failed (exit {0}). See {1} and {2}" -f $editCode, $editXml, $editLog)
 }
 if (-not (Test-Path $editXml)) {
     throw "EditMode test results XML was not created."
 }
+Write-Output ("    PASS: EditMode tests -> {0}" -f $editXml)
 
 if (-not $SkipPlayMode) {
     $playXml = Join-Path $LogsDir "playmode.xml"
     $playLog = Join-Path $LogsDir "playmode.log"
     Write-Output "==> Running Unity PlayMode tests..."
-    & $Unity -batchmode -projectPath $ProjectRoot -runTests -testPlatform PlayMode -testResults $playXml -logFile $playLog
-    if ($LASTEXITCODE -ne 0) {
-        throw ("Unity PlayMode tests failed (exit {0}). See {1} and {2}" -f $LASTEXITCODE, $playXml, $playLog)
+    $playCode = Invoke-UnityBatch -UnityExe $Unity -Arguments @(
+        "-batchmode",
+        "-projectPath", $ProjectRoot,
+        "-runTests", "-testPlatform", "PlayMode",
+        "-testResults", $playXml,
+        "-logFile", $playLog
+    )
+    if ($playCode -ne 0) {
+        throw ("Unity PlayMode tests failed (exit {0}). See {1} and {2}" -f $playCode, $playXml, $playLog)
     }
     if (-not (Test-Path $playXml)) {
         throw "PlayMode test results XML was not created."
     }
+    Write-Output ("    PASS: PlayMode tests -> {0}" -f $playXml)
 }
 
 Write-Output "All tests passed."
