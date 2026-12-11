@@ -25,6 +25,7 @@ namespace Life.UnityClient.Core
         public static Bootstrapper Instance { get; private set; }
 
         public IGameGateway Gateway { get; private set; }
+        public ISaveStore SaveStore { get; private set; }
         public SceneRouter Router { get; private set; }
         public SettingsService Settings { get; private set; }
         public AudioService Audio { get; private set; }
@@ -98,6 +99,7 @@ namespace Life.UnityClient.Core
                 GameCatalog catalog = await LoadCatalogCrossPlatformAsync(ct);
                 string saveRoot = Path.Combine(UnityEngine.Application.persistentDataPath, "life_saves");
                 ISaveStore saveStore = new AtomicJsonSaveStore(saveRoot);
+                SaveStore = saveStore;
                 ILifeSimulation sim = new LifeSimulationEngine();
                 Gateway = new LocalGameGateway(sim, saveStore, catalog);
                 IsInitialized = true;
@@ -336,6 +338,102 @@ namespace Life.UnityClient.Core
                 Payload = new Dictionary<string, string> { { "careerId", careerId } }
             };
             return DispatchCommandAsync(cmd);
+        }
+
+        public Task<CommandResult> PurchaseItemAsync(string itemId)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return Task.FromResult(CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0));
+            }
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "buy-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.PurchaseItem,
+                Payload = new Dictionary<string, string> { { "itemId", itemId } }
+            };
+            return DispatchCommandAsync(cmd);
+        }
+
+        public Task<CommandResult> StartProjectAsync(string projectId)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return Task.FromResult(CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0));
+            }
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "prjs-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.StartProject,
+                Payload = new Dictionary<string, string> { { "projectId", projectId } }
+            };
+            return DispatchCommandAsync(cmd);
+        }
+
+        public Task<CommandResult> WorkOnProjectAsync(string projectId)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return Task.FromResult(CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0));
+            }
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "prjw-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.WorkOnProject,
+                Payload = new Dictionary<string, string> { { "projectId", projectId } }
+            };
+            return DispatchCommandAsync(cmd);
+        }
+
+        public async Task<CommandResult> CreateBranchAsync(string branchLabel)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0);
+            }
+            string branchId = CurrentSnapshot.State.SaveId + "-b" + DateTime.UtcNow.ToString("HHmmss");
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "br-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.CreateBranch,
+                Payload = new Dictionary<string, string>
+                {
+                    { "branchSaveId", branchId },
+                    { "branchLabel", branchLabel ?? string.Empty }
+                }
+            };
+            CommandResult res = await DispatchCommandAsync(cmd);
+            if (res.Success && Audio != null) Audio.PlayMilestoneFanfare();
+            return res;
+        }
+
+        public async Task<string> ExportActiveSaveBackupAsync()
+        {
+            if (SaveStore == null || CurrentSnapshot == null || CurrentSnapshot.State == null) return null;
+            string backupDir = Path.Combine(UnityEngine.Application.persistentDataPath, "life_backups");
+            string filePath = await SaveBackupService.ExportSaveAsync(SaveStore, CurrentSnapshot.State.SaveId, backupDir, _lifetimeCts.Token);
+            if (ToastMessage != null) ToastMessage.Invoke("Đã sao lưu thành công: " + Path.GetFileName(filePath));
+            return filePath;
+        }
+
+        public async Task<SaveSlotSummary> ImportLatestBackupAsync()
+        {
+            if (SaveStore == null) return null;
+            string backupDir = Path.Combine(UnityEngine.Application.persistentDataPath, "life_backups");
+            if (!Directory.Exists(backupDir)) return null;
+            string[] files = Directory.GetFiles(backupDir, "*.lifebackup.json");
+            if (files == null || files.Length == 0) return null;
+            Array.Sort(files, StringComparer.Ordinal);
+            string latest = files[files.Length - 1];
+            return await SaveBackupService.ImportBackupAsNewSlotAsync(SaveStore, latest, null, _lifetimeCts.Token);
         }
 
         /// <summary>

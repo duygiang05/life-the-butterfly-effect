@@ -30,13 +30,13 @@ namespace Life.Tests.EditMode
         }
 
         [Test]
-        public void M1Catalog_IsValidAndComplete()
+        public void OfflineV1Catalog_IsValidAndComplete()
         {
             GameCatalog catalog = LoadCatalog();
             CatalogValidationResult result = CatalogValidator.Validate(catalog);
             Assert.IsTrue(result.IsValid, result.Errors.Count > 0 ? result.Errors[0].ToString() : "");
-            Assert.AreEqual(70, catalog.Events.Count);
-            Assert.AreEqual(10, catalog.Npcs.Count);
+            Assert.AreEqual(255, catalog.Events.Count);
+            Assert.AreEqual(12, catalog.Npcs.Count);
         }
 
         [Test]

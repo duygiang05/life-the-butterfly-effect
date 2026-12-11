@@ -409,6 +409,13 @@ namespace Life.Infrastructure.Persistence
             if (d.TryGetValue("templateLastTick", out obj)) DecodeIntDict(SimpleJson.AsDict(obj), s.TemplateLastTick);
             if (d.TryGetValue("templateOccurrenceCounts", out obj)) DecodeIntDict(SimpleJson.AsDict(obj), s.TemplateOccurrenceCounts);
 
+            // Schema migration: cleanly upgrade v1 saves to v2 while preserving all progress
+            if (s.SchemaVersion < GameState.CurrentSchemaVersion)
+            {
+                if (s.Player.Projects == null) s.Player.Projects = new List<ProjectProgress>();
+                s.SchemaVersion = GameState.CurrentSchemaVersion;
+            }
+
             return s;
         }
 
@@ -468,6 +475,18 @@ namespace Life.Infrastructure.Persistence
                 });
             }
 
+            List<object> prjs = new List<object>();
+            for (int i = 0; i < p.Projects.Count; i++)
+            {
+                ProjectProgress pr = p.Projects[i];
+                prjs.Add(new Dictionary<string, object>
+                {
+                    { "projectId", pr.ProjectId }, { "currentStep", pr.CurrentStep },
+                    { "totalSteps", pr.TotalSteps }, { "startedTick", pr.StartedTick },
+                    { "completedTick", pr.CompletedTick }, { "isCompleted", pr.IsCompleted }
+                });
+            }
+
             return new Dictionary<string, object>
             {
                 { "id", p.Id }, { "name", p.Name }, { "pronoun", p.Pronoun },
@@ -479,7 +498,8 @@ namespace Life.Infrastructure.Persistence
                 { "quarterIncomeVnd", p.QuarterIncomeVnd }, { "currentGoal", p.CurrentGoal },
                 { "flags", new List<object>(p.Flags.ToArray()) },
                 { "opportunities", opps },
-                { "achievements", new List<object>(p.Achievements.ToArray()) }
+                { "achievements", new List<object>(p.Achievements.ToArray()) },
+                { "projects", prjs }
             };
         }
 
@@ -526,6 +546,27 @@ namespace Life.Infrastructure.Persistence
                             UnlockedTick = SimpleJson.GetInt(od, "unlockedTick", 0),
                             ExpiresTick = SimpleJson.GetInt(od, "expiresTick", 0),
                             SourceOccurrenceId = SimpleJson.GetString(od, "sourceOccurrenceId", null)
+                        });
+                    }
+                }
+            }
+            if (d.TryGetValue("projects", out obj))
+            {
+                List<object> list = SimpleJson.AsList(obj);
+                if (list != null)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        Dictionary<string, object> pd = SimpleJson.AsDict(list[i]);
+                        if (pd == null) continue;
+                        p.Projects.Add(new ProjectProgress
+                        {
+                            ProjectId = SimpleJson.GetString(pd, "projectId", string.Empty),
+                            CurrentStep = SimpleJson.GetInt(pd, "currentStep", 0),
+                            TotalSteps = SimpleJson.GetInt(pd, "totalSteps", 3),
+                            StartedTick = SimpleJson.GetInt(pd, "startedTick", 0),
+                            CompletedTick = SimpleJson.GetInt(pd, "completedTick", 0),
+                            IsCompleted = SimpleJson.GetBool(pd, "isCompleted", false)
                         });
                     }
                 }

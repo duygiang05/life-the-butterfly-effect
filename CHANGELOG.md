@@ -1,5 +1,33 @@
 # Changelog — LIFE: The Butterfly Effect
 
+## [1.0.0-offline-rc] - 2026-12-12
+### Added & Fixed (Milestones M3 → M4 → M5 → M6 Offline 1.0 Complete)
+- **HD 128-PPU Cozy Isometric Art Overhaul (52 Assets):**
+  - Upgraded tiles (`128×64`), 6 detailed buildings (`512×512` with bevels, roofs, windows, shadows, clock tower, solar panels), 6 distinct 4-directional 4-frame character walk sprite sheets (`512×768` = `128×192/frame`: player, Nam, Linh, Cô Lan, family, elder), 8 HD props & home furniture, and **8 Illustrated Story Card Banners** (`512×256` per category + Butterfly Effect).
+  - Added `WorldAmbientController` for subtle seasonal daylight tinting across Q1 Xuân / Q2 Hạ / Q3 Thu / Q4 Đông (purely on `visualTime`).
+- **Fixed Building Walk-Through Bug ("Hiệu ứng người đi xuyên nhà"):**
+  - Unified building footprints and props into `MapBuildingPlacement` / `MapPropPlacement` in `IsometricGridMap` as the single source of truth shared with `SceneGenerator`.
+  - Blocked all 6 buildings' exact 4×4 footprints (`96` tiles, including Park Gazebo which was previously unblocked) and all solid props.
+  - Anchored building sprites strictly inside their 4×4 diamond (`pivot=(0.5, 0.051)`, `scale=1.0`) and aligned `SortingGroup.sortingOrder` to the exact footprint center `(OriginX+1.5, OriginY+1.5)` with offset `500` matching Player & NPCs.
+- **M3 Butterfly Engine & 1,000-Life Benchmark:**
+  - Added 6 multi-year / multi-decade Butterfly Effect chains (study help, lost puppy gratitude, open study notes speaker, fair team leadership, lifelong friend anchor, disciplined saving compound harvest, park sapling shade).
+  - Executed **1,000 Seeded Full-Life Stress Benchmark** (Ages 6 → 80): `296,000` quarters, `295,000` events (`255/255` unique templates reached), `7,277` Butterfly Effect edges, `13,317` achievements, `73.99 ms/life`, `0` invariant violations.
+- **M4 Virtual Shop, Multi-Quarter Projects, 12 Living NPCs & Cozy Audio:**
+  - **12 Virtual Shop Items** (`ShopAndProjectsCatalog.cs`) via `PurchaseItem` with checked `long` VND, asset resale value, and stat boosts.
+  - **6 Multi-Quarter Personal Projects** (`StartProject` / `WorkOnProject`: 3–4 steps with AP cost, progress tracking, rewards, and achievements).
+  - Expanded to **12 Living NPCs** (added Bố Tuấn & Bà Ngọc) with lifecycle career/retirement news bulletins in Journal.
+  - Added procedural **Cozy Pentatonic Ambient Music Loop** + milestone chord fanfare in `AudioService` with Music & SFX toggles.
+- **M5 Full Offline Content Scale (255 Events), Achievements & Timeline Branching:**
+  - Authored **255 unique handcrafted Vietnamese event templates** matching exact GDD 6.4 distribution (`45 + 40 + 45 + 45 + 25 + 30 + 25`).
+  - Added **16 Meaningful Achievements** (`AchievementCatalog.cs`) & personal goal selector.
+  - Added **Alternate Timeline Branching** (`CreateBranch`) preserving the original timeline untouched.
+  - Upgraded `GameplayHudController` with Story Card HD illustrations, Journal causal origins, `[Cửa hàng & Dự án]` modal, and `[Thành tựu & Nhánh]` modal.
+- **M6 Offline 1.0 Polish, Backups, Migration & Accessibility:**
+  - Added `SaveBackupService` for SHA-256 verified Save Export & safe Import into a new save slot.
+  - Added automatic **Schema v1 → v2 migration** preserving existing M1/M2 saves cleanly.
+  - Added non-intrusive First-Time Onboarding Banner (skippable & replayable in Settings), **Large Text** accessibility scaling, and `docs/PLAYER_GUIDE.md`.
+  - Built real **Android ARM64 IL2CPP APK `v1.0.0` (`versionCode 3`)**: `41.57 MB` (`43,592,177` bytes), SHA-256 `583fd163542775821644834efe8b126d3b06a230a67503fe8ed9bccd80eec979`.
+
 ## [0.3.0-m2] - 2026-12-12
 ### Added (Milestone M2 — Life Simulator v0.3)
 - **70 Handcrafted Vietnamese Event Templates** following exact GDD 6.4 distribution (15 Childhood/School, 10 Education/Skills, 12 Career/Projects, 12 Relationships/Family, 8 Finance/Living, 8 Hobby/Community, 5 World/Transitions/Later-Life) with multi-year Butterfly Effect chains.

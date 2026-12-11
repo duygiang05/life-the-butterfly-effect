@@ -4,6 +4,13 @@
 
 Một game mobile mô phỏng cuộc đời có chiều sâu: thế giới 2D Isometric ấm áp, NPC sống độc lập có ký ức và lịch trình, hệ thống nhân quả Hiệu Ứng Cánh Bướm (Butterfly Effect), và kiến trúc Pure C# offline-first.
 
+## Trạng thái hiện tại: **Offline 1.0 (`v1.0.0`)**
+
+- **255 sự kiện tiếng Việt** có chiều sâu nhân-quả (Butterfly Effect), **12 NPC sống**, **14 hoạt động**, **4 hướng học vấn**, **8 nhóm nghề nghiệp**, **12 vật phẩm cửa hàng**, **6 dự án cá nhân nhiều quý**, và **16 thành tựu**.
+- **Đồ họa HD 128-PPU** với 52 tài nguyên isometric nguyên bản, hiệu ứng đi bộ 4 hướng, minh họa thẻ sự kiện và ánh sáng 4 mùa.
+- **Nhánh thời gian song song** & **Sao lưu / Khôi phục Save SHA-256** an toàn.
+- Xem hướng dẫn chơi chi tiết tại [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md).
+
 ## Yêu cầu môi trường (Prerequisites)
 
 - **OS:** Windows 10/11 (64-bit)

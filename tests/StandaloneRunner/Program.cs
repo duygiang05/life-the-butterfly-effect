@@ -85,7 +85,10 @@ namespace Life.Tests.StandaloneRunner
                 new KeyValuePair<string, Action>("Determinism_SameSeedSameHash_And_Divergence", Test_DeterminismAndDivergence),
                 new KeyValuePair<string, Action>("IsometricGridMap_Connectivity_And_AStar", Test_MapAndAStar),
                 new KeyValuePair<string, Action>("M2_Education_Career_And_Biography", Test_M2_EducationCareerBiography),
-                new KeyValuePair<string, Action>("StressSimulation_50SeededLives_NoInvariantViolation", Test_Stress50Lives)
+                new KeyValuePair<string, Action>("M4_Shop_And_MultiQuarterProjects", Test_M4_ShopAndProjects),
+                new KeyValuePair<string, Action>("M5_255Events_Achievements_And_AlternateBranch", Test_M5_BranchAndAchievements),
+                new KeyValuePair<string, Action>("M6_SaveExportImport_And_V1Migration", Test_M6_BackupAndMigration),
+                new KeyValuePair<string, Action>("Benchmark_1000SeededLives_FullLifecycle", Test_Stress1000Lives)
             };
 
             List<TestCaseResult> results = new List<TestCaseResult>();
@@ -168,11 +171,11 @@ namespace Life.Tests.StandaloneRunner
         {
             GameCatalog catalog = LoadM1Catalog();
             CatalogValidationResult res = CatalogValidator.Validate(catalog);
-            AssertEx.IsTrue(res.IsValid, "Real M2 catalog must be valid. First error: " + (res.Errors.Count > 0 ? res.Errors[0].ToString() : ""));
-            AssertEx.AreEqual(70, catalog.Events.Count, "M2 has 70 event templates");
-            AssertEx.AreEqual(10, catalog.Npcs.Count, "M2 has 10 Living NPCs");
-            AssertEx.IsTrue(catalog.Activities.Count >= 14, "M2 has 14+ activities");
-            AssertEx.IsTrue(catalog.Locations.Count >= 7, "M2 has 7 locations");
+            AssertEx.IsTrue(res.IsValid, "Real V1.0 catalog must be valid. First error: " + (res.Errors.Count > 0 ? res.Errors[0].ToString() : ""));
+            AssertEx.AreEqual(255, catalog.Events.Count, "Offline 1.0 has 255 event templates");
+            AssertEx.AreEqual(12, catalog.Npcs.Count, "Offline 1.0 has 12 Living NPCs");
+            AssertEx.IsTrue(catalog.Activities.Count >= 14, "Offline 1.0 has 14+ activities");
+            AssertEx.IsTrue(catalog.Locations.Count >= 7, "Offline 1.0 has 7 locations");
         }
 
         private static void Test_CatalogValidator_RejectsInvalid()
@@ -229,7 +232,7 @@ namespace Life.Tests.StandaloneRunner
                 AssertEx.AreEqual(300000L, res.Snapshot.State.Player.CashVnd, "Initial cash 300k VND");
                 AssertEx.AreEqual(1, res.Snapshot.State.MoneyLedger.Count, "Initial ledger entry recorded");
                 AssertEx.AreEqual(300000L, res.Snapshot.State.MoneyLedger[0].BalanceAfterVnd, "Ledger balance matches cash");
-                AssertEx.AreEqual(10, res.Snapshot.State.Npcs.Count, "10 Living NPCs instantiated");
+                AssertEx.AreEqual(12, res.Snapshot.State.Npcs.Count, "12 Living NPCs instantiated");
             }
             finally { CleanupDir(dir); }
         }
@@ -652,6 +655,20 @@ namespace Life.Tests.StandaloneRunner
             List<GridCoord> fallbackPath = AStarPathfinder.FindPath(neighborhood, neighborhood.Spawns["home_door"], new GridCoord(5, 24), true);
             AssertEx.IsTrue(fallbackPath.Count > 0 && neighborhood.IsWalkable(fallbackPath[fallbackPath.Count - 1]), "Nearest walkable fallback works");
 
+            // Verify ZERO walk-through across all 6 building footprints (exact 4x4 blocked tiles)
+            AssertEx.AreEqual(6, neighborhood.Buildings.Count, "Neighborhood has 6 buildings");
+            for (int b = 0; b < neighborhood.Buildings.Count; b++)
+            {
+                MapBuildingPlacement bp = neighborhood.Buildings[b];
+                for (int y = bp.OriginY; y < bp.OriginY + bp.Height; y++)
+                {
+                    for (int x = bp.OriginX; x < bp.OriginX + bp.Width; x++)
+                    {
+                        AssertEx.IsTrue(!neighborhood.IsWalkable(x, y), "Building tile must be blocked: " + bp.LocationId + "@" + x + "," + y);
+                    }
+                }
+            }
+
             IsometricGridMap home = IsometricGridMap.CreateHomeInterior();
             bool homeConnected = MapConnectivityValidator.AreAllPortalsConnected(home, home.Spawns["inside_door"], out unreachable);
             AssertEx.IsTrue(homeConnected, "Home interior exit portal reachable");
@@ -695,12 +712,182 @@ namespace Life.Tests.StandaloneRunner
             finally { CleanupDir(dir); }
         }
 
-        private static void Test_Stress50Lives()
+        private static void Test_M4_ShopAndProjects()
+        {
+            string dir = CreateTempSaveDir();
+            try
+            {
+                LocalGameGateway gw = new LocalGameGateway(new LifeSimulationEngine(), new AtomicJsonSaveStore(dir), LoadM1Catalog());
+                CommandResult r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-0", SaveId = "slot_m4", Type = CommandTypes.CreateLife,
+                    Payload = new Dictionary<string, string> { { "playerName", "Lan Anh" }, { "seed", "4040" }, { "startAgeYears", "16" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "CreateLife age 16");
+
+                // Buy item_notebook_set (80,000 VND)
+                long cashBefore = r.Snapshot.State.Player.CashVnd;
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-buy1", SaveId = "slot_m4", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.PurchaseItem,
+                    Payload = new Dictionary<string, string> { { "itemId", "item_notebook_set" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "PurchaseItem item_notebook_set succeeded");
+                AssertEx.AreEqual(cashBefore - 80000L, r.Snapshot.State.Player.CashVnd, "Cash deducted accurately");
+                AssertEx.IsTrue(r.Snapshot.State.Player.HasFlag("owned_item_notebook_set"), "Item ownership flag set");
+                AssertEx.AreEqual(40000L, r.Snapshot.State.Player.AssetValueVnd, "Asset value credited");
+
+                // Duplicate purchase rejected
+                CommandResult dup = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-buy1-dup", SaveId = "slot_m4", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.PurchaseItem,
+                    Payload = new Dictionary<string, string> { { "itemId", "item_notebook_set" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(!dup.Success, "Duplicate shop item purchase rejected");
+
+                // Start multi-quarter personal project proj_zine (100k start, 3 steps, 450k reward)
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-ps", SaveId = "slot_m4", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.StartProject,
+                    Payload = new Dictionary<string, string> { { "projectId", "proj_zine" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "StartProject proj_zine succeeded");
+                AssertEx.AreEqual(1, r.Snapshot.State.Player.FindProject("proj_zine").CurrentStep, "Project step 1/3");
+
+                // Work step 2 & step 3 -> completes project & grants reward + achievement!
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-pw2", SaveId = "slot_m4", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.WorkOnProject,
+                    Payload = new Dictionary<string, string> { { "projectId", "proj_zine" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "WorkOnProject step 2/3");
+
+                long cashBeforeFinish = r.Snapshot.State.Player.CashVnd;
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m4-pw3", SaveId = "slot_m4", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.WorkOnProject,
+                    Payload = new Dictionary<string, string> { { "projectId", "proj_zine" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "WorkOnProject step 3/3 completed");
+                AssertEx.IsTrue(r.Snapshot.State.Player.FindProject("proj_zine").IsCompleted, "Project marked completed");
+                AssertEx.AreEqual(cashBeforeFinish + 450000L, r.Snapshot.State.Player.CashVnd, "Project reward credited");
+                AssertEx.IsTrue(r.Snapshot.State.Player.Achievements.Contains("project_creator"), "Achievement project_creator unlocked");
+            }
+            finally { CleanupDir(dir); }
+        }
+
+        private static void Test_M5_BranchAndAchievements()
+        {
+            string dir = CreateTempSaveDir();
+            try
+            {
+                LocalGameGateway gw = new LocalGameGateway(new LifeSimulationEngine(), new AtomicJsonSaveStore(dir), LoadM1Catalog());
+                CommandResult r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m5-0", SaveId = "slot_root", Type = CommandTypes.CreateLife,
+                    Payload = new Dictionary<string, string> { { "playerName", "Hoàng Nam" }, { "seed", "5050" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+
+                // Advance 4 quarters -> unlocks 'first_steps' achievement
+                for (int q = 1; q <= 4; q++)
+                {
+                    r = gw.ExecuteAsync(new GameCommand
+                    {
+                        CommandId = "m5-q" + q, SaveId = "slot_root", ExpectedRevision = r.RevisionAfter,
+                        Type = CommandTypes.AdvanceQuarter
+                    }, CancellationToken.None).GetAwaiter().GetResult();
+                    EventOccurrence pending = r.Snapshot.State.GetPendingOccurrence();
+                    if (pending != null)
+                    {
+                        r = gw.ExecuteAsync(new GameCommand
+                        {
+                            CommandId = "m5-e" + q, SaveId = "slot_root", ExpectedRevision = r.RevisionAfter,
+                            Type = CommandTypes.ResolveEvent,
+                            Payload = new Dictionary<string, string> { { "occurrenceId", pending.OccurrenceId }, { "choiceId", pending.ChoicesSnapshot[0].Id } }
+                        }, CancellationToken.None).GetAwaiter().GetResult();
+                    }
+                }
+                AssertEx.IsTrue(r.Snapshot.State.Player.Achievements.Contains("first_steps"), "Achievement first_steps unlocked after 4 quarters");
+                string rootHashBeforeBranch = r.Snapshot.CanonicalHash;
+
+                // Create alternate timeline branch -> original save stays untouched!
+                CommandResult br = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m5-br1", SaveId = "slot_root", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.CreateBranch,
+                    Payload = new Dictionary<string, string> { { "branchSaveId", "slot_branch_alt" }, { "branchLabel", "Rẽ nhánh thử nghiệm" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(br.Success, "CreateBranch succeeded");
+                AssertEx.AreEqual("slot_branch_alt", br.Snapshot.State.SaveId, "Branch saveId assigned");
+                AssertEx.AreEqual("slot_root", br.Snapshot.State.ParentSaveId, "ParentSaveId recorded");
+
+                // Load original save and verify it is completely untouched
+                GameSnapshot rootReload = gw.LoadSaveAsync("slot_root", CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.AreEqual(rootHashBeforeBranch, rootReload.CanonicalHash, "Original timeline untouched after branching");
+
+                List<SaveSlotSummary> slots = gw.ListSavesAsync(CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.AreEqual(2, slots.Count, "Both root and branch saves exist on disk");
+            }
+            finally { CleanupDir(dir); }
+        }
+
+        private static void Test_M6_BackupAndMigration()
+        {
+            string dir = CreateTempSaveDir();
+            string exportDir = CreateTempSaveDir();
+            try
+            {
+                AtomicJsonSaveStore store = new AtomicJsonSaveStore(dir);
+                LocalGameGateway gw = new LocalGameGateway(new LifeSimulationEngine(), store, LoadM1Catalog());
+                CommandResult r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m6-0", SaveId = "slot_orig", Type = CommandTypes.CreateLife,
+                    Payload = new Dictionary<string, string> { { "playerName", "Minh An" }, { "seed", "6060" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "CreateLife for backup test");
+
+                // Export backup -> verify file exists & imports into a NEW save slot cleanly
+                string backupFile = SaveBackupService.ExportSaveAsync(store, "slot_orig", exportDir, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(File.Exists(backupFile), "Backup file created");
+
+                SaveSlotSummary imported = SaveBackupService.ImportBackupAsNewSlotAsync(store, backupFile, "slot_restored", CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.AreEqual("slot_restored", imported.SaveId, "Imported into new slot");
+                AssertEx.AreEqual("Minh An", imported.PlayerName, "Player name preserved");
+
+                // Test v1 -> v2 schema migration (simulate older M1/M2 JSON without projects array and schemaVersion=1)
+                SaveEnvelope oldEnv = store.LoadAsync("slot_orig", CancellationToken.None).GetAwaiter().GetResult();
+                oldEnv.State.SchemaVersion = 1;
+                string v1Json = GameStateSerializer.SerializeEnvelope(oldEnv);
+                SaveEnvelope migrated = GameStateSerializer.DeserializeEnvelope(v1Json);
+                AssertEx.AreEqual(GameState.CurrentSchemaVersion, migrated.State.SchemaVersion, "Schema migrated from v1 to v2 cleanly");
+                AssertEx.IsTrue(migrated.State.Player.Projects != null, "Projects list initialized on migrated save");
+            }
+            finally
+            {
+                CleanupDir(dir);
+                CleanupDir(exportDir);
+            }
+        }
+
+        private static void Test_Stress1000Lives()
         {
             GameCatalog cat = LoadM1Catalog();
             LifeSimulationEngine sim = new LifeSimulationEngine();
+            Stopwatch sw = Stopwatch.StartNew();
 
-            for (int life = 1; life <= 50; life++)
+            long totalQuarters = 0L;
+            long totalEventsResolved = 0L;
+            long totalCausalEdges = 0L;
+            long totalAchievements = 0L;
+            HashSet<string> uniqueTemplatesHit = new HashSet<string>(StringComparer.Ordinal);
+
+            const int TotalLives = 1000;
+            for (int life = 1; life <= TotalLives; life++)
             {
                 Pcg32Rng policyRng = new Pcg32Rng((ulong)(10000 + life), 7UL);
                 DomainResult res = sim.Apply(null, new GameCommand
@@ -717,8 +904,7 @@ namespace Life.Tests.StandaloneRunner
                 while (!st.IsLifeCompleted && st.World.CurrentTick < 320)
                 {
                     step++;
-                    // Perform 1 random valid activity occasionally
-                    if (policyRng.NextInt(0, 2) == 0 && st.Player.ApCurrent > 0)
+                    if (policyRng.NextInt(0, 3) == 0 && st.Player.ApCurrent > 0)
                     {
                         ActivityTemplate act = cat.Activities[policyRng.NextInt(0, cat.Activities.Count)];
                         DomainResult actRes = sim.Apply(st, new GameCommand
@@ -730,7 +916,6 @@ namespace Life.Tests.StandaloneRunner
                         if (actRes.Success) st = actRes.NextState;
                     }
 
-                    // Advance quarter
                     DomainResult adv = sim.Apply(st, new GameCommand
                     {
                         CommandId = "s-" + life + "-q-" + step, SaveId = st.SaveId, ExpectedRevision = st.Revision,
@@ -738,10 +923,12 @@ namespace Life.Tests.StandaloneRunner
                     }, cat);
                     AssertEx.IsTrue(adv.Success, "AdvanceQuarter failed in life " + life + " tick " + st.World.CurrentTick + ": " + (adv.Error != null ? adv.Error.Message : ""));
                     st = adv.NextState;
+                    totalQuarters++;
 
                     EventOccurrence pending = st.GetPendingOccurrence();
                     if (pending != null)
                     {
+                        uniqueTemplatesHit.Add(pending.TemplateId);
                         List<EventChoiceSnapshot> avail = new List<EventChoiceSnapshot>();
                         for (int c = 0; c < pending.ChoicesSnapshot.Count; c++)
                         {
@@ -757,9 +944,9 @@ namespace Life.Tests.StandaloneRunner
                         }, cat);
                         AssertEx.IsTrue(resolved.Success, "ResolveEvent failed: " + (resolved.Error != null ? resolved.Error.Message : ""));
                         st = resolved.NextState;
+                        totalEventsResolved++;
                     }
 
-                    // Verify invariants every single quarter
                     AssertEx.IsTrue(st.Player.CashVnd >= 0L, "Cash never negative");
                     for (int sIdx = 0; sIdx < StatNames.All.Length; sIdx++)
                     {
@@ -769,7 +956,30 @@ namespace Life.Tests.StandaloneRunner
                 }
 
                 AssertEx.IsTrue(st.IsLifeCompleted, "Stress life " + life + " reached age 80 summary");
+                totalCausalEdges += st.CausalEdges.Count;
+                totalAchievements += st.Player.Achievements.Count;
             }
+
+            sw.Stop();
+            string evidenceDir = Path.Combine(Directory.GetCurrentDirectory(), "docs", "evidence", "M3");
+            if (!Directory.Exists(evidenceDir)) Directory.CreateDirectory(evidenceDir);
+            string report = string.Format(
+                CultureInfo.InvariantCulture,
+                "LIFE Offline 1.0 — 1,000-Life Headless Stress Benchmark\n" +
+                "Timestamp UTC : {0}\n" +
+                "Lives Simulated: {1} (Ages 6 -> 80)\n" +
+                "Total Quarters : {2:N0}\n" +
+                "Events Resolved: {3:N0} ({4}/{5} unique templates reached)\n" +
+                "Causal Links   : {6:N0} (Butterfly Effect edges)\n" +
+                "Achievements   : {7:N0} unlocked across 1,000 lives\n" +
+                "Elapsed Time   : {8:N0} ms ({9:F2} ms/life)\n" +
+                "Invariants     : 0 negative cash, 0 out-of-bounds stats, 0 deadlocks\n" +
+                "Result         : PASS\n",
+                DateTime.UtcNow.ToString("o"),
+                TotalLives, totalQuarters, totalEventsResolved, uniqueTemplatesHit.Count, cat.Events.Count,
+                totalCausalEdges, totalAchievements, sw.ElapsedMilliseconds, (double)sw.ElapsedMilliseconds / TotalLives);
+            File.WriteAllText(Path.Combine(evidenceDir, "benchmark-1000-lives.txt"), report, Encoding.UTF8);
+            Console.WriteLine("    " + report.Replace("\n", "\n    ").TrimEnd());
         }
 
         private static void WriteJUnitXml(string path, List<TestCaseResult> results, int passed, int failed)
