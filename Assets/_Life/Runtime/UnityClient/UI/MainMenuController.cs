@@ -1,0 +1,297 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
+using Life.Domain.Commands;
+using Life.UnityClient.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Life.UnityClient.UI
+{
+    /// <summary>
+    /// Main Menu controller backed by real save slot data from IGameGateway (GDD Section 8.1 / 9).
+    /// Supports Continue, New Life, Save Slots inspection (with corrupt-save feedback), Settings, and Credits.
+    /// </summary>
+    public sealed class MainMenuController : MonoBehaviour
+    {
+        private RectTransform _root;
+        private Button _continueButton;
+        private TextMeshProUGUI _continueSubtext;
+        private TextMeshProUGUI _statusText;
+        private RectTransform _slotsModal;
+        private Transform _slotsListContainer;
+        private RectTransform _settingsModal;
+        private RectTransform _creditsModal;
+
+        private string _latestValidSaveId;
+
+        private async void Start()
+        {
+            BuildUi();
+            await RefreshSlotsAsync();
+        }
+
+        private void BuildUi()
+        {
+            Canvas canvas = FindFirstObjectByType<Canvas>();
+            if (canvas == null)
+            {
+                GameObject cgo = new GameObject("MainMenuCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                canvas = cgo.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                CanvasScaler scaler = cgo.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+
+            RectTransform bg = UiTheme.CreatePanel(canvas.transform, "Backdrop", UiTheme.CreamBg);
+            UiTheme.StretchFull(bg);
+
+            GameObject safeGo = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
+            safeGo.transform.SetParent(bg, false);
+            _root = safeGo.GetComponent<RectTransform>();
+            UiTheme.StretchFull(_root);
+
+            // Title block (left)
+            RectTransform titleCard = UiTheme.CreatePanel(_root, "TitleCard", UiTheme.PanelBg);
+            titleCard.anchorMin = new Vector2(0.06f, 0.16f);
+            titleCard.anchorMax = new Vector2(0.52f, 0.84f);
+            titleCard.offsetMin = Vector2.zero;
+            titleCard.offsetMax = Vector2.zero;
+
+            VerticalLayoutGroup titleVlg = titleCard.gameObject.AddComponent<VerticalLayoutGroup>();
+            titleVlg.padding = new RectOffset(40, 40, 48, 40);
+            titleVlg.spacing = 18f;
+            titleVlg.childControlWidth = true;
+            titleVlg.childControlHeight = true;
+            titleVlg.childForceExpandHeight = false;
+
+            UiTheme.CreateText(titleCard, "GameTitle", "LIFE", 96f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            UiTheme.CreateText(titleCard, "Subtitle", "THE BUTTERFLY EFFECT", 34f, UiTheme.SecondaryGold, TextAlignmentOptions.Left);
+            UiTheme.CreateText(titleCard, "Tagline",
+                "Mô phỏng một đời người trong khu phố 2D Isometric ấm áp.\nMỗi lựa chọn nhỏ hôm nay có thể mở ra một cánh cửa bất ngờ nhiều năm sau.",
+                26f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản M1 v0.1.0", 22f, UiTheme.MutedText, TextAlignmentOptions.Left);
+
+            // Action menu (right)
+            RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);
+            menuCard.anchorMin = new Vector2(0.58f, 0.16f);
+            menuCard.anchorMax = new Vector2(0.94f, 0.84f);
+            menuCard.offsetMin = Vector2.zero;
+            menuCard.offsetMax = Vector2.zero;
+
+            VerticalLayoutGroup menuVlg = menuCard.gameObject.AddComponent<VerticalLayoutGroup>();
+            menuVlg.padding = new RectOffset(36, 36, 36, 36);
+            menuVlg.spacing = 18f;
+            menuVlg.childControlWidth = true;
+            menuVlg.childControlHeight = true;
+            menuVlg.childForceExpandHeight = false;
+
+            _continueButton = UiTheme.CreateButton(menuCard, "BtnContinue", "Tiếp tục cuộc đời", UiTheme.PrimaryGreen, Color.white, 30f, OnContinueClicked);
+            _continueSubtext = UiTheme.CreateText(menuCard, "ContinueInfo", "Đang kiểm tra dữ liệu lưu...", 20f, UiTheme.MutedText, TextAlignmentOptions.Center);
+            UiTheme.CreateButton(menuCard, "BtnNewLife", "Bắt đầu cuộc đời mới", UiTheme.SecondaryGold, UiTheme.InkText, 30f, OnNewLifeClicked);
+            UiTheme.CreateButton(menuCard, "BtnSlots", "Danh sách bản lưu", UiTheme.AccentBlue, Color.white, 28f, OnOpenSlotsClicked);
+            UiTheme.CreateButton(menuCard, "BtnSettings", "Cài đặt", UiTheme.SoftBorder, UiTheme.InkText, 26f, OnOpenSettingsClicked);
+            UiTheme.CreateButton(menuCard, "BtnCredits", "Giới thiệu & Giấy phép", UiTheme.SoftBorder, UiTheme.InkText, 26f, OnOpenCreditsClicked);
+
+            BuildSlotsModal();
+            BuildSettingsModal();
+            BuildCreditsModal();
+        }
+
+        private async System.Threading.Tasks.Task RefreshSlotsAsync()
+        {
+            if (Bootstrapper.Instance == null || !Bootstrapper.Instance.IsInitialized)
+            {
+                _continueButton.interactable = false;
+                _continueSubtext.text = "Chưa có dữ liệu lưu (chạy từ scene Bootstrap).";
+                return;
+            }
+
+            List<SaveSlotSummary> slots = await Bootstrapper.Instance.ListSavesAsync();
+            _latestValidSaveId = null;
+            SaveSlotSummary latest = null;
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                SaveSlotSummary s = slots[i];
+                if (!s.IsCorrupted)
+                {
+                    if (latest == null || string.CompareOrdinal(s.UpdatedAtUtc, latest.UpdatedAtUtc) > 0)
+                    {
+                        latest = s;
+                    }
+                }
+            }
+
+            if (latest != null)
+            {
+                _latestValidSaveId = latest.SaveId;
+                _continueButton.interactable = true;
+                _continueSubtext.text = latest.PlayerName + " • " + latest.AgeYears + " tuổi • Q" + latest.QuarterOfYear + "/" + latest.CalendarYear + " • " + latest.CashVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫";
+            }
+            else
+            {
+                _continueButton.interactable = false;
+                _continueSubtext.text = "Chưa có cuộc đời nào được lưu. Hãy chọn Bắt đầu cuộc đời mới!";
+            }
+
+            // Populate Slots list UI
+            if (_slotsListContainer != null)
+            {
+                for (int c = _slotsListContainer.childCount - 1; c >= 0; c--)
+                {
+                    Destroy(_slotsListContainer.GetChild(c).gameObject);
+                }
+
+                if (slots.Count == 0)
+                {
+                    UiTheme.CreateText(_slotsListContainer, "EmptySlots", "Chưa có bản lưu nào.", 24f, UiTheme.MutedText, TextAlignmentOptions.Center);
+                }
+                else
+                {
+                    for (int i = 0; i < slots.Count; i++)
+                    {
+                        SaveSlotSummary s = slots[i];
+                        string label = s.IsCorrupted
+                            ? ("[LỖI] " + s.SaveId + " — " + s.ErrorMessage)
+                            : (s.PlayerName + " (" + s.SaveId + ") • " + s.AgeYears + " tuổi • Q" + s.QuarterOfYear + "/" + s.CalendarYear);
+                        Color bg = s.IsCorrupted ? UiTheme.ErrorRed : UiTheme.PrimaryGreen;
+                        string capturedId = s.SaveId;
+                        Button b = UiTheme.CreateButton(_slotsListContainer, "Slot_" + s.SaveId, label, bg, Color.white, 24f, delegate
+                        {
+                            OnLoadSpecificSlot(capturedId);
+                        });
+                        b.interactable = !s.IsCorrupted;
+                    }
+                }
+            }
+        }
+
+        private async void OnContinueClicked()
+        {
+            if (!string.IsNullOrEmpty(_latestValidSaveId) && Bootstrapper.Instance != null)
+            {
+                await Bootstrapper.Instance.LoadSaveAndEnterWorldAsync(_latestValidSaveId);
+            }
+        }
+
+        private async void OnLoadSpecificSlot(string saveId)
+        {
+            if (Bootstrapper.Instance != null)
+            {
+                await Bootstrapper.Instance.LoadSaveAndEnterWorldAsync(saveId);
+            }
+        }
+
+        private async void OnNewLifeClicked()
+        {
+            if (Bootstrapper.Instance != null && Bootstrapper.Instance.Router != null)
+            {
+                await Bootstrapper.Instance.Router.LoadSceneAsync(SceneIds.CharacterCreator, null, CancellationToken.None);
+            }
+        }
+
+        private async void OnOpenSlotsClicked()
+        {
+            await RefreshSlotsAsync();
+            _slotsModal.gameObject.SetActive(true);
+        }
+
+        private void OnOpenSettingsClicked() { _settingsModal.gameObject.SetActive(true); }
+        private void OnOpenCreditsClicked() { _creditsModal.gameObject.SetActive(true); }
+
+        private void BuildSlotsModal()
+        {
+            _slotsModal = CreateModalShell("SlotsModal", "Danh sách bản lưu (Solo Offline)", out Transform body);
+            _slotsListContainer = body;
+            _slotsModal.gameObject.SetActive(false);
+        }
+
+        private void BuildSettingsModal()
+        {
+            _settingsModal = CreateModalShell("SettingsModal", "Cài đặt", out Transform body);
+            var settings = Bootstrapper.Instance != null ? Bootstrapper.Instance.Settings : new SettingsService();
+
+            TextMeshProUGUI tapLabel = UiTheme.CreateText(body, "TapLabel", "Chạm để di chuyển (Tap-to-move): " + (settings.TapToMoveEnabled ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "ToggleTap", "Đổi chế độ Tap-to-move", UiTheme.AccentBlue, Color.white, 24f, delegate
+            {
+                settings.TapToMoveEnabled = !settings.TapToMoveEnabled;
+                tapLabel.text = "Chạm để di chuyển (Tap-to-move): " + (settings.TapToMoveEnabled ? "BẬT" : "TẮT");
+            });
+
+            TextMeshProUGUI motionLabel = UiTheme.CreateText(body, "MotionLabel", "Giảm chuyển động (Reduced Motion): " + (settings.ReducedMotion ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "ToggleMotion", "Đổi chế độ Giảm chuyển động", UiTheme.AccentBlue, Color.white, 24f, delegate
+            {
+                settings.ReducedMotion = !settings.ReducedMotion;
+                motionLabel.text = "Giảm chuyển động (Reduced Motion): " + (settings.ReducedMotion ? "BẬT" : "TẮT");
+            });
+
+            TextMeshProUGUI sfxLabel = UiTheme.CreateText(body, "SfxLabel", "Âm thanh hiệu ứng: " + (settings.SfxVolume > 0.01f ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "ToggleSfx", "Bật / Tắt âm thanh hiệu ứng", UiTheme.SecondaryGold, UiTheme.InkText, 24f, delegate
+            {
+                settings.SfxVolume = settings.SfxVolume > 0.01f ? 0f : 0.75f;
+                if (Bootstrapper.Instance != null && Bootstrapper.Instance.Audio != null)
+                {
+                    Bootstrapper.Instance.Audio.ApplySettings(settings);
+                }
+                sfxLabel.text = "Âm thanh hiệu ứng: " + (settings.SfxVolume > 0.01f ? "BẬT" : "TẮT");
+            });
+
+            _settingsModal.gameObject.SetActive(false);
+        }
+
+        private void BuildCreditsModal()
+        {
+            _creditsModal = CreateModalShell("CreditsModal", "Giới thiệu & Quyền riêng tư", out Transform body);
+            UiTheme.CreateText(body, "CreditsBody",
+                "LIFE — The Butterfly Effect (Unity V3 • M1 First Playable)\n\n" +
+                "• Hoàn toàn Offline-first: không thu thập dữ liệu cá nhân, không yêu cầu mạng hay đăng nhập.\n" +
+                "• Bối cảnh thành phố Việt Nam hư cấu, tiền tệ hoàn toàn là tiền ảo trong game.\n" +
+                "• Hình ảnh hiện tại là Prototype Art nguyên bản (xem Assets/_Life/Art/asset-manifest.json).",
+                24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _creditsModal.gameObject.SetActive(false);
+        }
+
+        private RectTransform CreateModalShell(string name, string title, out Transform bodyContainer)
+        {
+            RectTransform overlay = UiTheme.CreatePanel(_root, name, UiTheme.ModalBackdrop);
+            UiTheme.StretchFull(overlay);
+
+            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg);
+            card.anchorMin = new Vector2(0.18f, 0.14f);
+            card.anchorMax = new Vector2(0.82f, 0.86f);
+            card.offsetMin = Vector2.zero;
+            card.offsetMax = Vector2.zero;
+
+            VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(32, 32, 28, 28);
+            vlg.spacing = 16f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandHeight = false;
+
+            UiTheme.CreateText(card, "Title", title, 34f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+
+            GameObject bodyGo = new GameObject("Body", typeof(RectTransform));
+            bodyGo.transform.SetParent(card, false);
+            VerticalLayoutGroup bvlg = bodyGo.AddComponent<VerticalLayoutGroup>();
+            bvlg.spacing = 12f;
+            bvlg.childControlWidth = true;
+            bvlg.childControlHeight = true;
+            bvlg.childForceExpandHeight = false;
+            LayoutElement ble = bodyGo.AddComponent<LayoutElement>();
+            ble.flexibleHeight = 1f;
+            bodyContainer = bodyGo.transform;
+
+            UiTheme.CreateButton(card, "BtnClose", "Đóng", UiTheme.SoftBorder, UiTheme.InkText, 26f, delegate
+            {
+                overlay.gameObject.SetActive(false);
+            });
+
+            return overlay;
+        }
+    }
+}

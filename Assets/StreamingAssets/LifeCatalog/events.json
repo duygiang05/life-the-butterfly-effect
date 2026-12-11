@@ -1,0 +1,487 @@
+[
+  {
+    "id": "education.help_friend.v1",
+    "schemaVersion": 1,
+    "category": "education",
+    "minAge": 6,
+    "maxAge": 22,
+    "baseWeight": 35,
+    "cooldownTicks": 8,
+    "maxOccurrences": 2,
+    "priority": "high",
+    "isMandatory": true,
+    "actors": [
+      { "slot": "friend", "relationship": "friend", "role": "friend" }
+    ],
+    "conditions": {
+      "all": [
+        { "type": "hasActor", "slot": "friend" },
+        { "type": "notHasFlag", "key": "helped_friend_study_done" }
+      ]
+    },
+    "title": "Người bạn cần ôn bài cùng",
+    "description": "{{friend.name}} đang gặp khó khăn trước buổi kiểm tra sắp tới và hỏi xem {{player.name}} có thể cùng ôn tập chiều nay không.",
+    "choices": [
+      {
+        "id": "help",
+        "label": "Dành thời gian ôn bài cùng {{friend.name}}",
+        "effects": [
+          { "type": "statDelta", "stat": "knowledge", "delta": 3 },
+          { "type": "statDelta", "stat": "energy", "delta": -8 },
+          { "type": "relationshipDelta", "target": "friend", "field": "trust", "delta": 8 },
+          { "type": "relationshipDelta", "target": "friend", "field": "closeness", "delta": 6 },
+          { "type": "addMemory", "target": "friend", "tag": "helped_friend_study", "valence": 80, "importance": 85 },
+          { "type": "addFlag", "key": "helped_friend_study_done" },
+          {
+            "type": "scheduleEffect",
+            "delayTicks": 2,
+            "expiryTicks": 12,
+            "requiredMemoryTag": "helped_friend_study",
+            "minRelationshipTrust": 40,
+            "effect": {
+              "type": "addFlag",
+              "key": "study_partner_followup",
+              "target": "friend",
+              "text": "Nhờ buổi ôn bài cùng nhau trước đây, {{friend.name}} nhớ tới bạn khi lên ý tưởng cho một dự án nhỏ."
+            }
+          }
+        ]
+      },
+      {
+        "id": "share_notes",
+        "label": "Gửi vở ghi chép và chúc bạn làm bài tốt",
+        "effects": [
+          { "type": "relationshipDelta", "target": "friend", "field": "trust", "delta": 3 },
+          { "type": "addMemory", "target": "friend", "tag": "shared_study_notes", "valence": 40, "importance": 45 }
+        ]
+      },
+      {
+        "id": "later",
+        "label": "Hẹn dịp khác vì muốn giữ sức",
+        "effects": [
+          { "type": "statDelta", "stat": "energy", "delta": 5 },
+          { "type": "addMemory", "target": "friend", "tag": "study_help_postponed", "valence": -10, "importance": 30 }
+        ]
+      }
+    ],
+    "tags": ["friendship", "study", "butterfly_seed"]
+  },
+  {
+    "id": "butterfly.study_followup.v1",
+    "schemaVersion": 1,
+    "category": "opportunity",
+    "minAge": 6,
+    "maxAge": 35,
+    "baseWeight": 60,
+    "cooldownTicks": 16,
+    "maxOccurrences": 1,
+    "priority": "high",
+    "isMandatory": true,
+    "actors": [
+      { "slot": "friend", "relationship": "friend", "role": "friend" }
+    ],
+    "conditions": {
+      "all": [
+        { "type": "hasFlag", "key": "study_partner_followup" },
+        { "type": "hasMemory", "key": "helped_friend_study" }
+      ]
+    },
+    "title": "Lời mời từ ký ức cũ",
+    "description": "Còn nhớ buổi ôn bài trước đây? {{friend.name}} đạt kết quả rất tốt và nay muốn rủ {{player.name}} cùng tham gia cuộc thi sáng tạo của khu phố!",
+    "choices": [
+      {
+        "id": "join_team",
+        "label": "Nhận lời lập đội thi sáng tạo cùng {{friend.name}}",
+        "effects": [
+          { "type": "statDelta", "stat": "creativity", "delta": 6 },
+          { "type": "statDelta", "stat": "careerSkill", "delta": 5 },
+          { "type": "relationshipDelta", "target": "friend", "field": "closeness", "delta": 10 },
+          { "type": "moneyDelta", "amountVnd": 150000, "text": "Phần thưởng khuyến khích cuộc thi sáng tạo khu phố" },
+          { "type": "unlockOpportunity", "key": "creative_fair_alumni", "title": "Nhóm sáng tạo khu phố", "category": "community" },
+          { "type": "grantAchievement", "key": "butterfly_first_chain" }
+        ]
+      },
+      {
+        "id": "cheer_from_side",
+        "label": "Cổ vũ {{friend.name}} và góp ý từ xa",
+        "effects": [
+          { "type": "statDelta", "stat": "social", "delta": 3 },
+          { "type": "relationshipDelta", "target": "friend", "field": "trust", "delta": 4 }
+        ]
+      }
+    ],
+    "tags": ["helped_friend_study", "friendship", "butterfly_payoff"]
+  },
+  {
+    "id": "library.mentor_book.v1",
+    "schemaVersion": 1,
+    "category": "education",
+    "minAge": 6,
+    "maxAge": 40,
+    "baseWeight": 18,
+    "cooldownTicks": 6,
+    "maxOccurrences": 3,
+    "priority": "normal",
+    "isMandatory": true,
+    "actors": [
+      { "slot": "mentor", "relationship": "mentor", "role": "mentor" }
+    ],
+    "conditions": {
+      "type": "hasActor",
+      "slot": "mentor"
+    },
+    "title": "Cuốn sách gợi mở ở thư viện",
+    "description": "{{mentor.name}} vừa xếp lên kệ một cuốn sách thú vị về cách thiết kế không gian sống xanh và gợi ý {{player.name}} đọc thử.",
+    "choices": [
+      {
+        "id": "borrow_and_notes",
+        "label": "Mượn về đọc kỹ và tóm tắt ý chính",
+        "effects": [
+          { "type": "statDelta", "stat": "knowledge", "delta": 4 },
+          { "type": "statDelta", "stat": "curiosity", "delta": 3 },
+          { "type": "relationshipDelta", "target": "mentor", "field": "trust", "delta": 5 },
+          { "type": "addMemory", "target": "mentor", "tag": "mentor_book_discussed", "valence": 65, "importance": 60 }
+        ]
+      },
+      {
+        "id": "skim_pages",
+        "label": "Xem lướt vài chương tranh minh họa",
+        "effects": [
+          { "type": "statDelta", "stat": "creativity", "delta": 3 },
+          { "type": "statDelta", "stat": "mood", "delta": 3 }
+        ]
+      }
+    ],
+    "tags": ["library", "mentor", "reading"]
+  },
+  {
+    "id": "park.community_garden.v1",
+    "schemaVersion": 1,
+    "category": "community",
+    "minAge": 6,
+    "maxAge": 80,
+    "baseWeight": 16,
+    "cooldownTicks": 6,
+    "maxOccurrences": 4,
+    "priority": "normal",
+    "isMandatory": true,
+    "actors": [
+      { "slot": "friend", "relationship": "friend" }
+    ],
+    "title": "Ngày trồng cây ở công viên",
+    "description": "Khu phố tổ chức buổi trồng thêm bồn hoa tại Công viên xanh. {{friend.name}} đang chuẩn bị bình tưới và rủ bạn tham gia.",
+    "choices": [
+      {
+        "id": "plant_trees",
+        "label": "Cùng mọi người trồng hoa và dọn lối đi",
+        "effects": [
+          { "type": "statDelta", "stat": "belonging", "delta": 5 },
+          { "type": "statDelta", "stat": "health", "delta": 3 },
+          { "type": "statDelta", "stat": "energy", "delta": -6 },
+          { "type": "relationshipDelta", "target": "friend", "field": "closeness", "delta": 5 },
+          { "type": "addMemory", "target": "friend", "tag": "planted_park_garden", "valence": 70, "importance": 55 }
+        ]
+      },
+      {
+        "id": "donate_seeds",
+        "label": "Góp 30.000 VND mua thêm hạt giống hoa",
+        "requires": { "type": "cashAtLeast", "value": 30000 },
+        "unavailableReason": "Cần ít nhất 30.000 VND tiền ảo.",
+        "effects": [
+          { "type": "moneyDelta", "amountVnd": -30000, "text": "Đóng góp hạt giống cho công viên khu phố" },
+          { "type": "statDelta", "stat": "reputation", "delta": 5 },
+          { "type": "statDelta", "stat": "belonging", "delta": 4 }
+        ]
+      },
+      {
+        "id": "watch_peacefully",
+        "label": "Đi dạo ngắm công viên một vòng rồi về",
+        "effects": [
+          { "type": "statDelta", "stat": "mood", "delta": 4 },
+          { "type": "statDelta", "stat": "energy", "delta": 4 }
+        ]
+      }
+    ],
+    "tags": ["community", "park", "planted_park_garden"]
+  },
+  {
+    "id": "home.family_budget.v1",
+    "schemaVersion": 1,
+    "category": "finance",
+    "minAge": 6,
+    "maxAge": 20,
+    "baseWeight": 15,
+    "cooldownTicks": 8,
+    "maxOccurrences": 3,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Ống tiết kiệm cuối tuần",
+    "description": "Gia đình tặng thêm 60.000 VND tiền thưởng vì {{player.name}} giữ góc học tập gọn gàng suốt tháng qua. Bạn muốn dùng khoản này thế nào?",
+    "choices": [
+      {
+        "id": "save_all",
+        "label": "Cất toàn bộ vào quỹ tiết kiệm cá nhân",
+        "effects": [
+          { "type": "moneyDelta", "amountVnd": 60000, "text": "Tiền thưởng gia đình — tiết kiệm" },
+          { "type": "statDelta", "stat": "caution", "delta": 4 },
+          { "type": "addFlag", "key": "habit_saving" }
+        ]
+      },
+      {
+        "id": "buy_art_kit",
+        "label": "Nhận thưởng và đầu tư ngay 40.000 VND vào bộ vẽ",
+        "effects": [
+          { "type": "moneyDelta", "amountVnd": 20000, "text": "Tiền thưởng gia đình sau khi mua bộ vẽ" },
+          { "type": "statDelta", "stat": "creativity", "delta": 5 },
+          { "type": "statDelta", "stat": "mood", "delta": 4 }
+        ]
+      }
+    ],
+    "tags": ["finance", "family", "saving"]
+  },
+  {
+    "id": "school.drawing_corner.v1",
+    "schemaVersion": 1,
+    "category": "hobby",
+    "minAge": 6,
+    "maxAge": 18,
+    "baseWeight": 14,
+    "cooldownTicks": 6,
+    "maxOccurrences": 3,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Góc triển lãm tranh tường",
+    "description": "Trường học khu phố mở bảng trưng bày ý tưởng về thành phố tương lai. Nhiều bạn nhỏ đã dán tranh vẽ và mô hình giấy.",
+    "choices": [
+      {
+        "id": "submit_idea",
+        "label": "Vẽ bản đồ khu phố mơ ước và dán lên bảng",
+        "effects": [
+          { "type": "statDelta", "stat": "creativity", "delta": 5 },
+          { "type": "statDelta", "stat": "reputation", "delta": 3 },
+          { "type": "addMemory", "tag": "exhibited_neighborhood_map", "valence": 65, "importance": 50 }
+        ]
+      },
+      {
+        "id": "admire_others",
+        "label": "Xem tác phẩm của các bạn để học hỏi thêm",
+        "effects": [
+          { "type": "statDelta", "stat": "openness", "delta": 3 },
+          { "type": "statDelta", "stat": "mood", "delta": 3 }
+        ]
+      }
+    ],
+    "tags": ["hobby", "creativity", "school"]
+  },
+  {
+    "id": "neighborhood.rainy_afternoon.v1",
+    "schemaVersion": 1,
+    "category": "lifestyle",
+    "minAge": 6,
+    "maxAge": 80,
+    "baseWeight": 14,
+    "cooldownTicks": 6,
+    "maxOccurrences": 5,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Buổi chiều mưa rào Phường Nắng Mới",
+    "description": "Một cơn mưa rào bất chợt làm dịu không khí cả khu phố. Mùi đất ẩm và tiếng mưa rơi bên hiên nhà khiến nhịp sống chậm lại.",
+    "choices": [
+      {
+        "id": "write_journal",
+        "label": "Ngồi bên cửa sổ viết vài dòng suy nghĩ vào nhật ký",
+        "effects": [
+          { "type": "statDelta", "stat": "mood", "delta": 5 },
+          { "type": "statDelta", "stat": "creativity", "delta": 2 },
+          { "type": "journalEntry", "title": "Chiều mưa bên hiên nhà", "text": "Tiếng mưa rơi đều giúp mình nhìn rõ hơn những điều mình trân trọng trong khu phố." }
+        ]
+      },
+      {
+        "id": "rest_warm",
+        "label": "Pha một ly trà ấm và nghỉ ngơi trọn buổi chiều",
+        "effects": [
+          { "type": "statDelta", "stat": "energy", "delta": 12 },
+          { "type": "statDelta", "stat": "health", "delta": 2 }
+        ]
+      }
+    ],
+    "tags": ["cozy", "reflection"]
+  },
+  {
+    "id": "school.curiosity_quiz.v1",
+    "schemaVersion": 1,
+    "category": "education",
+    "minAge": 6,
+    "maxAge": 22,
+    "baseWeight": 15,
+    "cooldownTicks": 6,
+    "maxOccurrences": 3,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Câu đố khoa học cuối tuần",
+    "description": "Bảng tin ở quảng trường đăng một câu đố vui về năng lượng sạch và quy hoạch giao thông xanh.",
+    "choices": [
+      {
+        "id": "solve_carefully",
+        "label": "Tìm hiểu tài liệu và gửi câu trả lời chi tiết",
+        "requires": { "type": "statAtLeast", "stat": "knowledge", "value": 30 },
+        "unavailableReason": "Cần Học thuật tối thiểu 30.",
+        "effects": [
+          { "type": "statDelta", "stat": "knowledge", "delta": 4 },
+          { "type": "statDelta", "stat": "persistence", "delta": 3 },
+          { "type": "moneyDelta", "amountVnd": 50000, "text": "Phần thưởng giải câu đố khoa học khu phố" }
+        ]
+      },
+      {
+        "id": "read_solution",
+        "label": "Đọc phần giải thích của ban tổ chức để học thêm",
+        "effects": [
+          { "type": "statDelta", "stat": "curiosity", "delta": 3 },
+          { "type": "statDelta", "stat": "knowledge", "delta": 2 }
+        ]
+      }
+    ],
+    "tags": ["education", "science"]
+  },
+  {
+    "id": "finance.book_fair.v1",
+    "schemaVersion": 1,
+    "category": "finance",
+    "minAge": 6,
+    "maxAge": 80,
+    "baseWeight": 13,
+    "cooldownTicks": 8,
+    "maxOccurrences": 4,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Hội sách nhỏ tại quảng trường",
+    "description": "Cuối tuần này quảng trường dựng vài gian hàng sách cũ và sách kỹ năng với giá rất dễ chịu.",
+    "choices": [
+      {
+        "id": "buy_bundle",
+        "label": "Mua bộ sách kỹ năng giá 70.000 VND",
+        "requires": { "type": "cashAtLeast", "value": 70000 },
+        "unavailableReason": "Cần ít nhất 70.000 VND tiền ảo.",
+        "effects": [
+          { "type": "moneyDelta", "amountVnd": -70000, "text": "Mua bộ sách tại hội sách khu phố" },
+          { "type": "statDelta", "stat": "knowledge", "delta": 5 },
+          { "type": "statDelta", "stat": "careerSkill", "delta": 3 }
+        ]
+      },
+      {
+        "id": "exchange_book",
+        "label": "Trao đổi một cuốn sách cũ miễn phí với hàng xóm",
+        "effects": [
+          { "type": "statDelta", "stat": "social", "delta": 3 },
+          { "type": "statDelta", "stat": "knowledge", "delta": 2 }
+        ]
+      }
+    ],
+    "tags": ["finance", "reading", "community"]
+  },
+  {
+    "id": "teen.skill_workshop.v1",
+    "schemaVersion": 1,
+    "category": "career",
+    "minAge": 12,
+    "maxAge": 30,
+    "baseWeight": 18,
+    "cooldownTicks": 8,
+    "maxOccurrences": 3,
+    "priority": "normal",
+    "isMandatory": true,
+    "actors": [
+      { "slot": "mentor", "relationship": "mentor" }
+    ],
+    "title": "Hội thảo định hướng kỹ năng",
+    "description": "{{mentor.name}} giới thiệu một buổi thực hành kỹ năng thiết kế dự án dành cho thanh thiếu niên tại thư viện.",
+    "choices": [
+      {
+        "id": "attend_full",
+        "label": "Tham gia trọn buổi và thử trình bày ý tưởng",
+        "effects": [
+          { "type": "statDelta", "stat": "careerSkill", "delta": 6 },
+          { "type": "statDelta", "stat": "social", "delta": 3 },
+          { "type": "statDelta", "stat": "energy", "delta": -10 },
+          { "type": "relationshipDelta", "target": "mentor", "field": "trust", "delta": 6 }
+        ]
+      },
+      {
+        "id": "take_handout",
+        "label": "Xin tài liệu về tự nghiên cứu khi rảnh",
+        "effects": [
+          { "type": "statDelta", "stat": "knowledge", "delta": 3 }
+        ]
+      }
+    ],
+    "tags": ["career", "mentor", "workshop"]
+  },
+  {
+    "id": "adult.local_project.v1",
+    "schemaVersion": 1,
+    "category": "career",
+    "minAge": 18,
+    "maxAge": 75,
+    "baseWeight": 18,
+    "cooldownTicks": 8,
+    "maxOccurrences": 4,
+    "priority": "normal",
+    "isMandatory": true,
+    "title": "Sáng kiến cộng đồng khu phố",
+    "description": "Phường Nắng Mới kêu gọi người dân đề xuất cải tiến không gian công cộng và lớp học kỹ năng số.",
+    "choices": [
+      {
+        "id": "lead_proposal",
+        "label": "Soạn đề xuất và điều phối nhóm tình nguyện",
+        "effects": [
+          { "type": "statDelta", "stat": "reputation", "delta": 6 },
+          { "type": "statDelta", "stat": "careerSkill", "delta": 4 },
+          { "type": "statDelta", "stat": "belonging", "delta": 5 },
+          { "type": "moneyDelta", "amountVnd": 300000, "text": "Thù lao điều phối dự án cộng đồng" }
+        ]
+      },
+      {
+        "id": "support_quietly",
+        "label": "Tham gia góp ý nhỏ trong buổi họp",
+        "effects": [
+          { "type": "statDelta", "stat": "belonging", "delta": 3 },
+          { "type": "statDelta", "stat": "mood", "delta": 3 }
+        ]
+      }
+    ],
+    "tags": ["career", "community", "adult"]
+  },
+  {
+    "id": "general.peaceful_quarter.v1",
+    "schemaVersion": 1,
+    "category": "lifestyle",
+    "minAge": 6,
+    "maxAge": 80,
+    "baseWeight": 5,
+    "cooldownTicks": 0,
+    "maxOccurrences": 0,
+    "priority": "fallback",
+    "isMandatory": false,
+    "title": "Nhịp sống thường ngày",
+    "description": "Quý này khu phố diễn ra êm đềm. {{player.name}} có thể chọn tập trung rèn luyện bản thân hoặc dành thời gian kết nối với xung quanh.",
+    "choices": [
+      {
+        "id": "focus_self",
+        "label": "Dành thời gian rèn luyện sự kiên trì và đọc sách",
+        "effects": [
+          { "type": "statDelta", "stat": "knowledge", "delta": 2 },
+          { "type": "statDelta", "stat": "persistence", "delta": 2 }
+        ]
+      },
+      {
+        "id": "relax_walk",
+        "label": "Đi dạo quanh khu phố và giữ tinh thần thoải mái",
+        "effects": [
+          { "type": "statDelta", "stat": "mood", "delta": 4 },
+          { "type": "statDelta", "stat": "energy", "delta": 6 }
+        ]
+      }
+    ],
+    "tags": ["fallback", "daily"]
+  }
+]

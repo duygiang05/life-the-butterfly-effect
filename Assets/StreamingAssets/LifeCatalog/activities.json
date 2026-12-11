@@ -1,0 +1,129 @@
+[
+  {
+    "id": "act_read_book_home",
+    "label": "Đọc sách tại nhà",
+    "description": "Dành thời gian yên tĩnh đọc sách và ghi chú điều mới.",
+    "locationId": "home",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 6,
+    "maxAge": 80,
+    "effects": [
+      { "type": "statDelta", "stat": "knowledge", "delta": 4 },
+      { "type": "statDelta", "stat": "energy", "delta": -6 },
+      { "type": "statDelta", "stat": "mood", "delta": 2 }
+    ]
+  },
+  {
+    "id": "act_rest_home",
+    "label": "Nghỉ ngơi & thư giãn",
+    "description": "Ngủ đủ giấc và nạp lại tinh thần cho các hoạt động tiếp theo.",
+    "locationId": "home",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 6,
+    "maxAge": 80,
+    "effects": [
+      { "type": "statDelta", "stat": "energy", "delta": 18 },
+      { "type": "statDelta", "stat": "health", "delta": 3 },
+      { "type": "statDelta", "stat": "mood", "delta": 4 }
+    ]
+  },
+  {
+    "id": "act_school_club",
+    "label": "Tham gia câu lạc bộ ở trường",
+    "description": "Học nhóm, trao đổi ý tưởng và rèn kỹ năng giao tiếp cùng Nam.",
+    "locationId": "school",
+    "apCost": 1,
+    "cashCostVnd": 20000,
+    "minAge": 6,
+    "maxAge": 22,
+    "targetNpcId": "npc_nam",
+    "effects": [
+      { "type": "statDelta", "stat": "knowledge", "delta": 3 },
+      { "type": "statDelta", "stat": "social", "delta": 3 },
+      { "type": "statDelta", "stat": "energy", "delta": -10 },
+      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 4 }
+    ]
+  },
+  {
+    "id": "act_library_study",
+    "label": "Tự học cùng Cô Lan",
+    "description": "Nghiên cứu tài liệu tại thư viện cộng đồng và xin lời khuyên định hướng.",
+    "locationId": "library",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 6,
+    "maxAge": 80,
+    "targetNpcId": "npc_colan",
+    "effects": [
+      { "type": "statDelta", "stat": "knowledge", "delta": 5 },
+      { "type": "statDelta", "stat": "curiosity", "delta": 2 },
+      { "type": "statDelta", "stat": "energy", "delta": -10 },
+      { "type": "relationshipDelta", "target": "target", "field": "trust", "delta": 4 }
+    ]
+  },
+  {
+    "id": "act_park_community",
+    "label": "Hoạt động cộng đồng ở công viên",
+    "description": "Cùng Linh chăm sóc cây xanh và trò chuyện với hàng xóm.",
+    "locationId": "park",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 6,
+    "maxAge": 80,
+    "targetNpcId": "npc_linh",
+    "effects": [
+      { "type": "statDelta", "stat": "belonging", "delta": 4 },
+      { "type": "statDelta", "stat": "health", "delta": 3 },
+      { "type": "statDelta", "stat": "energy", "delta": -8 },
+      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 5 }
+    ]
+  },
+  {
+    "id": "act_creative_project",
+    "label": "Thực hiện dự án cá nhân",
+    "description": "Dành nhiều công sức xây dựng một sản phẩm nhỏ để rèn kỹ năng nghề.",
+    "locationId": "home",
+    "apCost": 2,
+    "cashCostVnd": 50000,
+    "minAge": 6,
+    "maxAge": 80,
+    "effects": [
+      { "type": "statDelta", "stat": "careerSkill", "delta": 6 },
+      { "type": "statDelta", "stat": "creativity", "delta": 5 },
+      { "type": "statDelta", "stat": "energy", "delta": -16 },
+      { "type": "addMemory", "tag": "completed_mini_project", "valence": 70, "importance": 65 }
+    ]
+  },
+  {
+    "id": "act_shop_buy_book",
+    "label": "Mua sách kỹ năng mới",
+    "description": "Chọn một cuốn sách hay tại cửa hàng tiện lợi để mở rộng góc nhìn.",
+    "locationId": "shop",
+    "apCost": 1,
+    "cashCostVnd": 80000,
+    "minAge": 6,
+    "maxAge": 80,
+    "effects": [
+      { "type": "statDelta", "stat": "knowledge", "delta": 6 },
+      { "type": "statDelta", "stat": "creativity", "delta": 3 },
+      { "type": "statDelta", "stat": "mood", "delta": 3 }
+    ]
+  },
+  {
+    "id": "act_workplace_skill",
+    "label": "Thực hành kỹ năng nghề nghiệp",
+    "description": "Tham gia buổi chia sẻ nghề nghiệp và thử sức với bài tập thực tế.",
+    "locationId": "workplace",
+    "apCost": 2,
+    "cashCostVnd": 0,
+    "minAge": 18,
+    "maxAge": 70,
+    "effects": [
+      { "type": "statDelta", "stat": "careerSkill", "delta": 7 },
+      { "type": "statDelta", "stat": "reputation", "delta": 3 },
+      { "type": "statDelta", "stat": "energy", "delta": -15 }
+    ]
+  }
+]

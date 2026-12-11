@@ -1,0 +1,24 @@
+{
+    "name": "Life.Editor",
+    "rootNamespace": "Life.Editor",
+    "references": [
+        "Life.Domain",
+        "Life.Application",
+        "Life.Infrastructure",
+        "Life.UnityClient",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

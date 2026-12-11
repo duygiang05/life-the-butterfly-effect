@@ -1,0 +1,72 @@
+[
+  {
+    "id": "home",
+    "displayName": "Nhà của bạn",
+    "description": "Góc nhỏ ấm cúng để đọc sách, nghỉ ngơi và ghi chép nhật ký.",
+    "sceneId": "Home",
+    "gridX": 8,
+    "gridY": 21,
+    "minAge": 6,
+    "isInterior": true
+  },
+  {
+    "id": "neighborhood",
+    "displayName": "Quảng trường khu phố",
+    "description": "Trung tâm Phường Nắng Mới nơi mọi người gặp gỡ và trò chuyện.",
+    "sceneId": "Neighborhood",
+    "gridX": 20,
+    "gridY": 20,
+    "minAge": 6,
+    "isInterior": false
+  },
+  {
+    "id": "school",
+    "displayName": "Trường học khu phố",
+    "description": "Nơi học tập, sinh hoạt câu lạc bộ và gặp gỡ bạn bè.",
+    "sceneId": "Neighborhood",
+    "gridX": 31,
+    "gridY": 21,
+    "minAge": 6,
+    "isInterior": false
+  },
+  {
+    "id": "library",
+    "displayName": "Thư viện cộng đồng",
+    "description": "Kho sách phong phú và nơi Cô Lan hướng dẫn tự học.",
+    "sceneId": "Neighborhood",
+    "gridX": 26,
+    "gridY": 31,
+    "minAge": 6,
+    "isInterior": false
+  },
+  {
+    "id": "park",
+    "displayName": "Công viên xanh",
+    "description": "Không gian thư giãn, rèn luyện sức khỏe và hoạt động cộng đồng.",
+    "sceneId": "Neighborhood",
+    "gridX": 15,
+    "gridY": 32,
+    "minAge": 6,
+    "isInterior": false
+  },
+  {
+    "id": "shop",
+    "displayName": "Cửa hàng tiện lợi",
+    "description": "Mua sách vở, dụng cụ học tập và vật dụng trang trí bằng tiền ảo.",
+    "sceneId": "Neighborhood",
+    "gridX": 14,
+    "gridY": 8,
+    "minAge": 6,
+    "isInterior": false
+  },
+  {
+    "id": "workplace",
+    "displayName": "Trung tâm việc làm",
+    "description": "Tìm cơ hội nghề nghiệp, thực tập và dự án cộng tác khi trưởng thành.",
+    "sceneId": "Neighborhood",
+    "gridX": 26,
+    "gridY": 8,
+    "minAge": 18,
+    "isInterior": false
+  }
+]
