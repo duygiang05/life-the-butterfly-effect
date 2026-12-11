@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Preflight environment check for LIFE — The Butterfly Effect (Unity 6 LTS / Android).
