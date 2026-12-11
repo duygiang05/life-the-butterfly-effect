@@ -35,8 +35,8 @@ namespace Life.Tests.EditMode
             GameCatalog catalog = LoadCatalog();
             CatalogValidationResult result = CatalogValidator.Validate(catalog);
             Assert.IsTrue(result.IsValid, result.Errors.Count > 0 ? result.Errors[0].ToString() : "");
-            Assert.GreaterOrEqual(catalog.Events.Count, 8);
-            Assert.AreEqual(3, catalog.Npcs.Count);
+            Assert.AreEqual(70, catalog.Events.Count);
+            Assert.AreEqual(10, catalog.Npcs.Count);
         }
 
         [Test]

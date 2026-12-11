@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Life.Domain.Commands;
+using Life.Domain.Economy;
 using Life.Domain.Events;
 using Life.Domain.Model;
 
@@ -77,6 +78,8 @@ namespace Life.Domain.Simulation
                     return HandleSetGoal(next, command);
                 case CommandTypes.ApplyForJob:
                     return HandleApplyForJob(next, command);
+                case CommandTypes.ChooseEducation:
+                    return HandleChooseEducation(next, command);
                 case CommandTypes.CreateBranch:
                     return HandleCreateBranch(next, command);
                 default:
@@ -564,21 +567,32 @@ namespace Life.Domain.Simulation
 
         private DomainResult HandleApplyForJob(GameState next, GameCommand command)
         {
-            if (next.Player.AgeYears < 18)
-            {
-                return DomainResult.Fail(ErrorCodes.ConditionNotMet, "Cần đủ 18 tuổi để ứng tuyển công việc chính thức.", false, next.Revision);
-            }
             string careerId = command.GetPayload("careerId", "technology");
-            int reqSkill = ParseInt(command.GetPayload("requiredSkill", "30"), 30);
+            CareerTrackDefinition track = CareerEducationCatalog.FindCareer(careerId);
+            if (track == null)
+            {
+                return DomainResult.Fail(ErrorCodes.NotFound, "Không tìm thấy nhóm nghề: " + careerId, false, next.Revision);
+            }
+            if (next.Player.AgeYears < track.MinAge)
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, "Nghề '" + track.DisplayName + "' yêu cầu tối thiểu " + track.MinAge + " tuổi.", false, next.Revision);
+            }
+            if (next.Player.ApCurrent < 1)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientAp, "Cần 1 AP để chuẩn bị hồ sơ và phỏng vấn.", false, next.Revision);
+            }
 
-            int skillMatch = Math.Min(100, (next.Player.GetStat(StatNames.CareerSkill) * 100) / Math.Max(1, reqSkill));
-            int expMatch = Math.Min(100, next.Player.CareerLevel * 25 + 20);
+            next.Player.ApCurrent -= 1;
+
+            int skillMatch = Math.Min(100, (next.Player.GetStat(StatNames.CareerSkill) * 100) / Math.Max(1, track.RequiredSkill));
+            int knowMatch = Math.Min(100, (next.Player.GetStat(StatNames.Knowledge) * 100) / Math.Max(1, track.RequiredKnowledge));
+            int expMatch = Math.Min(100, (next.Player.CareerLevel * 25) + (knowMatch / 3));
             int portfolioMatch = Math.Min(100, next.Player.GetStat(StatNames.Creativity));
             int interviewPrep = Math.Min(100, next.Player.GetStat(StatNames.Social));
 
             double fit = 0.40 * skillMatch + 0.25 * expMatch + 0.20 * portfolioMatch + 0.15 * interviewPrep;
             int demand;
-            if (!next.World.MarketDemand.TryGetValue(careerId, out demand)) demand = 100;
+            if (!next.World.MarketDemand.TryGetValue(track.MarketKey, out demand)) demand = 100;
             double marketMod = ((demand - 100) / 40.0) * 0.15;
             double pOffer = ClampDouble(0.10 + 0.75 * (fit / 100.0) + marketMod, 0.05, 0.95);
 
@@ -589,20 +603,74 @@ namespace Life.Domain.Simulation
             List<string> summaries = new List<string>();
             if (roll <= pOffer)
             {
-                next.Player.CareerId = careerId;
-                next.Player.CareerLevel = Math.Max(1, next.Player.CareerLevel);
-                next.Player.QuarterIncomeVnd = 9000000L + (next.Player.CareerLevel * 3000000L);
-                summaries.Add("Trúng tuyển ngành " + careerId + "!");
-                AddJournal(next, "career", "Nhận việc mới", "Bạn đã trúng tuyển vào lĩnh vực " + careerId + ".", null, null);
+                bool sameField = string.Equals(next.Player.CareerId, track.Id, StringComparison.Ordinal);
+                next.Player.CareerId = track.Id;
+                next.Player.CareerLevel = sameField ? Math.Min(5, next.Player.CareerLevel + 1) : 1;
+                next.Player.QuarterIncomeVnd = checked(track.BaseQuarterSalaryVnd + ((next.Player.CareerLevel - 1) * track.LevelBonusVnd));
+                string title = sameField ? "Thăng tiến sự nghiệp" : "Nhận việc mới";
+                string msg = sameField
+                    ? ("Bạn được thăng lên cấp " + next.Player.CareerLevel + " ngành " + track.DisplayName + " (thu nhập " + next.Player.QuarterIncomeVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫/quý).")
+                    : ("Bạn đã trúng tuyển ngành " + track.DisplayName + " (thu nhập " + next.Player.QuarterIncomeVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫/quý).");
+                summaries.Add(msg);
+                AddJournal(next, "career", title, msg, null, null);
+                if (!next.Player.Achievements.Contains("first_career"))
+                {
+                    next.Player.Achievements.Add("first_career");
+                    next.Player.Achievements.Sort(StringComparer.Ordinal);
+                }
             }
             else
             {
-                summaries.Add("Chưa nhận được lời mời lần này — hãy trau dồi thêm kỹ năng.");
-                AddJournal(next, "career", "Phỏng vấn chưa thành công", "Cơ hội lần này chưa phù hợp, nhưng bạn rút ra thêm kinh nghiệm.", null, null);
+                next.Player.SetStatClamped(StatNames.Social, next.Player.GetStat(StatNames.Social) + 2);
+                string msg = "Chưa trúng tuyển " + track.DisplayName + " (độ phù hợp " + Math.Round(fit) + "%). Hãy học thêm kỹ năng và thử lại!";
+                summaries.Add(msg);
+                AddJournal(next, "career", "Phỏng vấn thêm kinh nghiệm", msg, null, null);
             }
 
             next.Revision++;
             return DomainResult.Ok(next, summaries);
+        }
+
+        private DomainResult HandleChooseEducation(GameState next, GameCommand command)
+        {
+            string pathId = command.GetPayload("educationId", string.Empty);
+            EducationPathDefinition edu = CareerEducationCatalog.FindEducation(pathId);
+            if (edu == null)
+            {
+                return DomainResult.Fail(ErrorCodes.NotFound, "Không tìm thấy chương trình học: " + pathId, false, next.Revision);
+            }
+            if (next.Player.AgeYears < edu.MinAge)
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, edu.DisplayName + " yêu cầu từ " + edu.MinAge + " tuổi trở lên.", false, next.Revision);
+            }
+            if (next.Player.ApCurrent < 1)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientAp, "Cần 1 AP để đăng ký chương trình học.", false, next.Revision);
+            }
+
+            bool scholarship = next.Player.GetStat(StatNames.Knowledge) >= edu.MinKnowledgeForScholarship &&
+                               next.Player.GetStat(StatNames.Persistence) >= 50;
+            long actualFee = scholarship ? (edu.TuitionPerQuarterVnd / 4L) : edu.TuitionPerQuarterVnd;
+            if (next.Player.CashVnd < actualFee)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientFunds,
+                    "Cần " + actualFee.ToString("N0", CultureInfo.InvariantCulture) + " ₫ học phí (gợi ý: chọn Tự học hoặc làm thêm).",
+                    false, next.Revision);
+            }
+
+            next.Player.ApCurrent -= 1;
+            if (actualFee > 0L)
+            {
+                ApplyMoneyDelta(next, command.CommandId, -actualFee, "Học phí: " + edu.DisplayName + (scholarship ? " (được học bổng 75%)" : ""), next.Player.Id);
+            }
+
+            next.Player.EducationStatus = edu.Id;
+            next.Player.SetStatClamped(StatNames.Knowledge, next.Player.GetStat(StatNames.Knowledge) + 6);
+            next.Player.SetStatClamped(StatNames.CareerSkill, next.Player.GetStat(StatNames.CareerSkill) + 4);
+            string msg = "Đăng ký thành công: " + edu.DisplayName + (scholarship ? " kèm học bổng xuất sắc!" : ".");
+            AddJournal(next, "milestone", "Định hướng giáo dục", msg, null, null);
+            next.Revision++;
+            return DomainResult.Ok(next, new List<string> { msg });
         }
 
         private DomainResult HandleCreateBranch(GameState next, GameCommand command)

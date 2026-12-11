@@ -15,6 +15,7 @@ namespace Life.Domain.Commands
         public const string PurchaseItem = "PurchaseItem";
         public const string SetGoal = "SetGoal";
         public const string ApplyForJob = "ApplyForJob";
+        public const string ChooseEducation = "ChooseEducation";
         public const string CreateBranch = "CreateBranch";
     }
 

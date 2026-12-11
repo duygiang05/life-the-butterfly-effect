@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.1.0-m1",
+  "catalogVersion": "0.3.0-m2",
   "schemaVersion": 1,
   "language": "vi-VN",
-  "description": "LIFE — The Butterfly Effect M1 Vertical Slice Catalog"
+  "description": "LIFE — The Butterfly Effect M2 Life Simulator Catalog (70 events, 10 Living NPCs, 14 activities, 7 locations)"
 }

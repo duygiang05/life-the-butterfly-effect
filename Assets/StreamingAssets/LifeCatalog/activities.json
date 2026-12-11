@@ -2,7 +2,7 @@
   {
     "id": "act_read_book_home",
     "label": "Đọc sách tại nhà",
-    "description": "Dành thời gian yên tĩnh đọc sách và ghi chú điều mới.",
+    "description": "Dành thời gian yên tĩnh đọc sách và ghi chú kiến thức mới.",
     "locationId": "home",
     "apCost": 1,
     "cashCostVnd": 0,
@@ -24,9 +24,41 @@
     "minAge": 6,
     "maxAge": 80,
     "effects": [
-      { "type": "statDelta", "stat": "energy", "delta": 18 },
-      { "type": "statDelta", "stat": "health", "delta": 3 },
-      { "type": "statDelta", "stat": "mood", "delta": 4 }
+      { "type": "statDelta", "stat": "energy", "delta": 20 },
+      { "type": "statDelta", "stat": "health", "delta": 4 },
+      { "type": "statDelta", "stat": "mood", "delta": 5 }
+    ]
+  },
+  {
+    "id": "act_family_dinner",
+    "label": "Nấu cơm & trò chuyện cùng gia đình",
+    "description": "Quây quần bên Mẹ Hạnh và Anh Minh để chia sẻ chuyện trong quý.",
+    "locationId": "home",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 6,
+    "maxAge": 80,
+    "targetNpcId": "npc_me_hanh",
+    "effects": [
+      { "type": "statDelta", "stat": "mood", "delta": 6 },
+      { "type": "statDelta", "stat": "belonging", "delta": 4 },
+      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 5 }
+    ]
+  },
+  {
+    "id": "act_creative_project",
+    "label": "Thực hiện dự án cá nhân",
+    "description": "Dành 2 AP xây dựng một sản phẩm nhỏ để nâng kỹ năng nghề và hồ sơ thành tích.",
+    "locationId": "home",
+    "apCost": 2,
+    "cashCostVnd": 50000,
+    "minAge": 6,
+    "maxAge": 80,
+    "effects": [
+      { "type": "statDelta", "stat": "careerSkill", "delta": 7 },
+      { "type": "statDelta", "stat": "creativity", "delta": 6 },
+      { "type": "statDelta", "stat": "energy", "delta": -16 },
+      { "type": "addMemory", "tag": "completed_mini_project", "valence": 70, "importance": 65 }
     ]
   },
   {
@@ -37,13 +69,29 @@
     "apCost": 1,
     "cashCostVnd": 20000,
     "minAge": 6,
-    "maxAge": 22,
+    "maxAge": 24,
     "targetNpcId": "npc_nam",
     "effects": [
-      { "type": "statDelta", "stat": "knowledge", "delta": 3 },
-      { "type": "statDelta", "stat": "social", "delta": 3 },
+      { "type": "statDelta", "stat": "knowledge", "delta": 4 },
+      { "type": "statDelta", "stat": "social", "delta": 4 },
       { "type": "statDelta", "stat": "energy", "delta": -10 },
-      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 4 }
+      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 5 }
+    ]
+  },
+  {
+    "id": "act_school_mentor_visit",
+    "label": "Thăm trường & chia sẻ kinh nghiệm",
+    "description": "Trò chuyện cùng Thầy Hùng và chia sẻ định hướng với các bạn trẻ.",
+    "locationId": "school",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 22,
+    "maxAge": 80,
+    "targetNpcId": "npc_thay_hung",
+    "effects": [
+      { "type": "statDelta", "stat": "reputation", "delta": 4 },
+      { "type": "statDelta", "stat": "belonging", "delta": 4 },
+      { "type": "relationshipDelta", "target": "target", "field": "trust", "delta": 5 }
     ]
   },
   {
@@ -58,15 +106,32 @@
     "targetNpcId": "npc_colan",
     "effects": [
       { "type": "statDelta", "stat": "knowledge", "delta": 5 },
-      { "type": "statDelta", "stat": "curiosity", "delta": 2 },
+      { "type": "statDelta", "stat": "curiosity", "delta": 3 },
       { "type": "statDelta", "stat": "energy", "delta": -10 },
       { "type": "relationshipDelta", "target": "target", "field": "trust", "delta": 4 }
     ]
   },
   {
+    "id": "act_library_coding_group",
+    "label": "Học kỹ năng số cùng Khánh",
+    "description": "Thực hành tư duy logic và công cụ số tại góc đọc sách yên tĩnh.",
+    "locationId": "library",
+    "apCost": 2,
+    "cashCostVnd": 30000,
+    "minAge": 10,
+    "maxAge": 80,
+    "targetNpcId": "npc_khanh",
+    "effects": [
+      { "type": "statDelta", "stat": "careerSkill", "delta": 6 },
+      { "type": "statDelta", "stat": "knowledge", "delta": 5 },
+      { "type": "statDelta", "stat": "energy", "delta": -14 },
+      { "type": "relationshipDelta", "target": "target", "field": "trust", "delta": 5 }
+    ]
+  },
+  {
     "id": "act_park_community",
     "label": "Hoạt động cộng đồng ở công viên",
-    "description": "Cùng Linh chăm sóc cây xanh và trò chuyện với hàng xóm.",
+    "description": "Cùng Linh chăm sóc cây xanh và kết nối với hàng xóm.",
     "locationId": "park",
     "apCost": 1,
     "cashCostVnd": 0,
@@ -74,26 +139,25 @@
     "maxAge": 80,
     "targetNpcId": "npc_linh",
     "effects": [
-      { "type": "statDelta", "stat": "belonging", "delta": 4 },
-      { "type": "statDelta", "stat": "health", "delta": 3 },
+      { "type": "statDelta", "stat": "belonging", "delta": 5 },
+      { "type": "statDelta", "stat": "health", "delta": 4 },
       { "type": "statDelta", "stat": "energy", "delta": -8 },
       { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 5 }
     ]
   },
   {
-    "id": "act_creative_project",
-    "label": "Thực hiện dự án cá nhân",
-    "description": "Dành nhiều công sức xây dựng một sản phẩm nhỏ để rèn kỹ năng nghề.",
-    "locationId": "home",
-    "apCost": 2,
-    "cashCostVnd": 50000,
+    "id": "act_park_morning_walk",
+    "label": "Tản bộ rèn sức khỏe tại công viên",
+    "description": "Hít thở không khí trong lành, giữ nhịp sinh hoạt điều độ.",
+    "locationId": "park",
+    "apCost": 1,
+    "cashCostVnd": 0,
     "minAge": 6,
     "maxAge": 80,
     "effects": [
-      { "type": "statDelta", "stat": "careerSkill", "delta": 6 },
-      { "type": "statDelta", "stat": "creativity", "delta": 5 },
-      { "type": "statDelta", "stat": "energy", "delta": -16 },
-      { "type": "addMemory", "tag": "completed_mini_project", "valence": 70, "importance": 65 }
+      { "type": "statDelta", "stat": "health", "delta": 6 },
+      { "type": "statDelta", "stat": "mood", "delta": 4 },
+      { "type": "statDelta", "stat": "energy", "delta": 4 }
     ]
   },
   {
@@ -107,23 +171,57 @@
     "maxAge": 80,
     "effects": [
       { "type": "statDelta", "stat": "knowledge", "delta": 6 },
-      { "type": "statDelta", "stat": "creativity", "delta": 3 },
+      { "type": "statDelta", "stat": "creativity", "delta": 4 },
       { "type": "statDelta", "stat": "mood", "delta": 3 }
     ]
   },
   {
+    "id": "act_shop_parttime",
+    "label": "Phụ bán hàng cuối tuần cùng Thảo",
+    "description": "Kiếm thêm thu nhập ảo và rèn kỹ năng giao tiếp thực tế.",
+    "locationId": "shop",
+    "apCost": 1,
+    "cashCostVnd": 0,
+    "minAge": 15,
+    "maxAge": 70,
+    "targetNpcId": "npc_thao",
+    "effects": [
+      { "type": "moneyDelta", "amountVnd": 450000, "text": "Thù lao phụ bán hàng cuối tuần" },
+      { "type": "statDelta", "stat": "social", "delta": 3 },
+      { "type": "statDelta", "stat": "energy", "delta": -14 },
+      { "type": "relationshipDelta", "target": "target", "field": "closeness", "delta": 4 }
+    ]
+  },
+  {
     "id": "act_workplace_skill",
-    "label": "Thực hành kỹ năng nghề nghiệp",
-    "description": "Tham gia buổi chia sẻ nghề nghiệp và thử sức với bài tập thực tế.",
+    "label": "Thực hành dự án nghề nghiệp cùng Chị Mai",
+    "description": "Tham gia buổi thực hành chuyên môn và nâng cao năng lực công việc.",
     "locationId": "workplace",
     "apCost": 2,
     "cashCostVnd": 0,
     "minAge": 18,
-    "maxAge": 70,
+    "maxAge": 75,
+    "targetNpcId": "npc_chi_mai",
     "effects": [
-      { "type": "statDelta", "stat": "careerSkill", "delta": 7 },
-      { "type": "statDelta", "stat": "reputation", "delta": 3 },
-      { "type": "statDelta", "stat": "energy", "delta": -15 }
+      { "type": "statDelta", "stat": "careerSkill", "delta": 8 },
+      { "type": "statDelta", "stat": "reputation", "delta": 4 },
+      { "type": "statDelta", "stat": "energy", "delta": -16 },
+      { "type": "relationshipDelta", "target": "target", "field": "trust", "delta": 5 }
+    ]
+  },
+  {
+    "id": "act_workplace_freelance",
+    "label": "Nhận việc cộng tác theo quý",
+    "description": "Hoàn thành một gói công việc độc lập để tăng thu nhập và kinh nghiệm.",
+    "locationId": "workplace",
+    "apCost": 2,
+    "cashCostVnd": 0,
+    "minAge": 18,
+    "maxAge": 75,
+    "effects": [
+      { "type": "moneyDelta", "amountVnd": 1800000, "text": "Thù lao dự án cộng tác độc lập" },
+      { "type": "statDelta", "stat": "careerSkill", "delta": 4 },
+      { "type": "statDelta", "stat": "energy", "delta": -20 }
     ]
   }
 ]

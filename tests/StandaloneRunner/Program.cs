@@ -8,6 +8,7 @@ using System.Threading;
 using System.Xml;
 using Life.Application;
 using Life.Domain.Commands;
+using Life.Domain.Economy;
 using Life.Domain.Events;
 using Life.Domain.Model;
 using Life.Domain.Simulation;
@@ -83,6 +84,7 @@ namespace Life.Tests.StandaloneRunner
                 new KeyValuePair<string, Action>("PresentationSave_IndependentOfRevision", Test_PresentationSave),
                 new KeyValuePair<string, Action>("Determinism_SameSeedSameHash_And_Divergence", Test_DeterminismAndDivergence),
                 new KeyValuePair<string, Action>("IsometricGridMap_Connectivity_And_AStar", Test_MapAndAStar),
+                new KeyValuePair<string, Action>("M2_Education_Career_And_Biography", Test_M2_EducationCareerBiography),
                 new KeyValuePair<string, Action>("StressSimulation_50SeededLives_NoInvariantViolation", Test_Stress50Lives)
             };
 
@@ -166,11 +168,11 @@ namespace Life.Tests.StandaloneRunner
         {
             GameCatalog catalog = LoadM1Catalog();
             CatalogValidationResult res = CatalogValidator.Validate(catalog);
-            AssertEx.IsTrue(res.IsValid, "Real M1 catalog must be valid. First error: " + (res.Errors.Count > 0 ? res.Errors[0].ToString() : ""));
-            AssertEx.IsTrue(catalog.Events.Count >= 8 && catalog.Events.Count <= 20, "M1 event count 8-12+: " + catalog.Events.Count);
-            AssertEx.AreEqual(3, catalog.Npcs.Count, "M1 has 3 NPCs");
-            AssertEx.IsTrue(catalog.Activities.Count >= 6, "M1 has activities");
-            AssertEx.IsTrue(catalog.Locations.Count >= 6, "M1 has 6+ locations");
+            AssertEx.IsTrue(res.IsValid, "Real M2 catalog must be valid. First error: " + (res.Errors.Count > 0 ? res.Errors[0].ToString() : ""));
+            AssertEx.AreEqual(70, catalog.Events.Count, "M2 has 70 event templates");
+            AssertEx.AreEqual(10, catalog.Npcs.Count, "M2 has 10 Living NPCs");
+            AssertEx.IsTrue(catalog.Activities.Count >= 14, "M2 has 14+ activities");
+            AssertEx.IsTrue(catalog.Locations.Count >= 7, "M2 has 7 locations");
         }
 
         private static void Test_CatalogValidator_RejectsInvalid()
@@ -227,7 +229,7 @@ namespace Life.Tests.StandaloneRunner
                 AssertEx.AreEqual(300000L, res.Snapshot.State.Player.CashVnd, "Initial cash 300k VND");
                 AssertEx.AreEqual(1, res.Snapshot.State.MoneyLedger.Count, "Initial ledger entry recorded");
                 AssertEx.AreEqual(300000L, res.Snapshot.State.MoneyLedger[0].BalanceAfterVnd, "Ledger balance matches cash");
-                AssertEx.AreEqual(3, res.Snapshot.State.Npcs.Count, "3 NPCs instantiated");
+                AssertEx.AreEqual(10, res.Snapshot.State.Npcs.Count, "10 Living NPCs instantiated");
             }
             finally { CleanupDir(dir); }
         }
@@ -653,6 +655,44 @@ namespace Life.Tests.StandaloneRunner
             IsometricGridMap home = IsometricGridMap.CreateHomeInterior();
             bool homeConnected = MapConnectivityValidator.AreAllPortalsConnected(home, home.Spawns["inside_door"], out unreachable);
             AssertEx.IsTrue(homeConnected, "Home interior exit portal reachable");
+        }
+
+        private static void Test_M2_EducationCareerBiography()
+        {
+            string dir = CreateTempSaveDir();
+            try
+            {
+                LocalGameGateway gw = new LocalGameGateway(new LifeSimulationEngine(), new AtomicJsonSaveStore(dir), LoadM1Catalog());
+                CommandResult r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m2-0", SaveId = "slot_m2", Type = CommandTypes.CreateLife,
+                    Payload = new Dictionary<string, string> { { "playerName", "Quang Minh" }, { "seed", "2030" }, { "startAgeYears", "18" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "CreateLife at age 18");
+
+                // Choose self_study education path (costs 200k <= 300k starting cash)
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m2-edu", SaveId = "slot_m2", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.ChooseEducation,
+                    Payload = new Dictionary<string, string> { { "educationId", "self_study" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "ChooseEducation self_study succeeded");
+                AssertEx.AreEqual("self_study", r.Snapshot.State.Player.EducationStatus, "Education updated");
+
+                // Apply for a job in service track
+                r = gw.ExecuteAsync(new GameCommand
+                {
+                    CommandId = "m2-job", SaveId = "slot_m2", ExpectedRevision = r.RevisionAfter,
+                    Type = CommandTypes.ApplyForJob,
+                    Payload = new Dictionary<string, string> { { "careerId", "service" } }
+                }, CancellationToken.None).GetAwaiter().GetResult();
+                AssertEx.IsTrue(r.Success, "ApplyForJob executed cleanly");
+
+                string bio = LifeBiographyBuilder.BuildBiography(r.Snapshot.State);
+                AssertEx.IsTrue(bio.Contains("QUANG MINH") && bio.Contains("Học vấn"), "Biography built from real state");
+            }
+            finally { CleanupDir(dir); }
         }
 
         private static void Test_Stress50Lives()
