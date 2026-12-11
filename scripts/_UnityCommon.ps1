@@ -1,8 +1,37 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Resolves Unity Editor executable path from UNITY_EXE or standard Hub install roots.
+    Resolves Unity Editor executable path from UNITY_EXE, Unity Hub config, or standard install roots.
 #>
+function Get-UnitySearchRoots {
+    $roots = New-Object System.Collections.Generic.List[string]
+
+    # Check Unity Hub configured secondary install path (e.g. D:\unity)
+    $secPathFile = Join-Path $env:APPDATA "UnityHub\secondaryInstallPath.json"
+    if (Test-Path $secPathFile) {
+        try {
+            $raw = (Get-Content $secPathFile -Raw).Trim().Trim('"')
+            $parsed = $raw -replace '\\\\', '\'
+            if (-not [string]::IsNullOrWhiteSpace($parsed) -and (Test-Path $parsed)) {
+                $roots.Add($parsed)
+            }
+        } catch { }
+    }
+
+    foreach ($r in @(
+        "D:\unity",
+        "D:\Unity\Hub\Editor",
+        "D:\Program Files\Unity\Hub\Editor",
+        "C:\Program Files\Unity\Hub\Editor",
+        "C:\Program Files\Unity\Editor"
+    )) {
+        if ((Test-Path $r) -and (-not $roots.Contains($r))) {
+            $roots.Add($r)
+        }
+    }
+    return $roots
+}
+
 function Resolve-UnityExe {
     param([string]$ProjectRoot)
 
@@ -19,14 +48,9 @@ function Resolve-UnityExe {
         }
     }
 
-    $roots = @(
-        "D:\Unity\Hub\Editor",
-        "D:\Program Files\Unity\Hub\Editor",
-        "C:\Program Files\Unity\Hub\Editor",
-        "C:\Program Files\Unity\Editor"
-    )
+    $roots = Get-UnitySearchRoots
 
-    # First try exact matching version
+    # 1. Exact matching version
     if (-not [string]::IsNullOrWhiteSpace($targetVersion)) {
         foreach ($r in $roots) {
             $exact = Join-Path $r "$targetVersion\Editor\Unity.exe"
@@ -34,7 +58,22 @@ function Resolve-UnityExe {
         }
     }
 
-    # Otherwise fall back to newest installed Unity 6000.x
+    # 2. Check Unity Hub editors-v2.json registry
+    $hubEditorsFile = Join-Path $env:APPDATA "UnityHub\editors-v2.json"
+    if (Test-Path $hubEditorsFile) {
+        try {
+            $json = Get-Content $hubEditorsFile -Raw | ConvertFrom-Json
+            if ($null -ne $json.data) {
+                foreach ($ed in $json.data) {
+                    if ($ed.location -and (Test-Path $ed.location)) {
+                        return $ed.location
+                    }
+                }
+            }
+        } catch { }
+    }
+
+    # 3. Fallback to newest installed Unity 6000.x in any search root
     $candidates = @()
     foreach ($r in $roots) {
         if (Test-Path $r) {
@@ -49,5 +88,5 @@ function Resolve-UnityExe {
         return ($candidates | Sort-Object -Descending | Select-Object -First 1)
     }
 
-    throw "Unity 6 LTS Editor not found. Install Unity 6 LTS via Unity Hub (recommended on D:\Unity\Hub\Editor) with Android Build Support, or set `$env:UNITY_EXE."
+    throw "Unity 6 LTS Editor not found. Install Unity 6 LTS via Unity Hub into D:\unity with Android Build Support, or set `$env:UNITY_EXE."
 }

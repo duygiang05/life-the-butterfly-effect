@@ -1,20 +1,21 @@
-﻿=== LIFE Preflight Report (2026-12-12 00:32:43 +07:00) ===
+﻿=== LIFE Preflight Report (2026-12-12 00:50:44 +07:00) ===
 Project Root: D:\game 2d
 OS: Microsoft Windows NT 10.0.26300.0
 
 [Disk Space]
-  C: Free=9.18 GB, Used=251.73 GB
-  D: Free=118.21 GB, Used=77.1 GB
+  C: Free=3.43 GB, Used=257.48 GB
+  D: Free=118.15 GB, Used=77.16 GB
 
 [Git]
   Version: git version 2.50.0.windows.1
-  Branch: main | Commit: 6aed776
+  Branch: main | Commit: 197bd1e
 
 [ProjectVersion]
   m_EditorVersion: 6000.0.48f1
 
 [Unity Hub & Editor]
-  Unity Hub: NOT FOUND
+  Unity Hub (Store/MSIX): v4.0.3.65535
+  Unity License File Present: True
   Unity Editor: NOT FOUND (BLOCKER-001)
 
 [C# / .NET Tooling]

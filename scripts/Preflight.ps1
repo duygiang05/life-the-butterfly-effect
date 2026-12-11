@@ -3,7 +3,8 @@
 .SYNOPSIS
     Preflight environment check for LIFE — The Butterfly Effect (Unity 6 LTS / Android).
 .DESCRIPTION
-    Checks Git, Unity Hub/Editor, Android Build Support (SDK/NDK/OpenJDK), .NET tooling,
+    Checks Git, Unity Hub/Editor (including MSIX Store Hub and custom Hub install roots like D:\unity),
+    Android Build Support (SDK/NDK/OpenJDK), license presence (never dumps contents), .NET tooling,
     Python/Pillow, ADB, and disk space. Saves non-secret report to docs/evidence/M0/preflight.txt.
 #>
 [CmdletBinding()]
@@ -13,6 +14,8 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "_UnityCommon.ps1")
+
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $ProjectRoot "docs\evidence\M0\preflight.txt"
 }
@@ -76,12 +79,12 @@ if (-not [string]::IsNullOrWhiteSpace($env:UNITY_EXE) -and (Test-Path $env:UNITY
     Add-Line ("  UNITY_EXE: {0}" -f $unityFound)
 }
 
+$hubFound = $false
 $hubCandidates = @(
     "C:\Program Files\Unity Hub\Unity Hub.exe",
     (Join-Path $env:LOCALAPPDATA "Programs\Unity Hub\Unity Hub.exe"),
     "D:\Unity Hub\Unity Hub.exe"
 )
-$hubFound = $false
 foreach ($hc in $hubCandidates) {
     if (Test-Path $hc) {
         $hubFound = $true
@@ -89,15 +92,20 @@ foreach ($hc in $hubCandidates) {
     }
 }
 if (-not $hubFound) {
+    $msixHub = Get-AppxPackage -Name "UnityTechnologies.UnityHub" -ErrorAction SilentlyContinue
+    if ($null -ne $msixHub) {
+        $hubFound = $true
+        Add-Line ("  Unity Hub (Store/MSIX): v{0}" -f $msixHub.Version)
+    }
+}
+if (-not $hubFound) {
     Add-Line "  Unity Hub: NOT FOUND"
 }
 
-$editorRoots = @(
-    "C:\Program Files\Unity\Hub\Editor",
-    "D:\Unity\Hub\Editor",
-    "D:\Program Files\Unity\Hub\Editor",
-    "C:\Program Files\Unity\Editor"
-)
+$hasLicense = (Test-Path "$env:ProgramData\Unity\Unity_lic.ulf")
+Add-Line ("  Unity License File Present: {0}" -f $hasLicense)
+
+$editorRoots = Get-UnitySearchRoots
 $editors = New-Object System.Collections.Generic.List[string]
 foreach ($er in $editorRoots) {
     if (Test-Path $er) {
