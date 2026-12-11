@@ -170,6 +170,7 @@ namespace Life.Domain.Model
         public List<string> Flags;
         public List<OpportunityRecord> Opportunities;
         public List<string> Achievements;
+        public List<ProjectProgress> Projects;
 
         public PlayerState()
         {
@@ -178,6 +179,7 @@ namespace Life.Domain.Model
             Flags = new List<string>();
             Opportunities = new List<OpportunityRecord>();
             Achievements = new List<string>();
+            Projects = new List<ProjectProgress>();
         }
 
         public int AgeYears { get { return AgeHelper.ToYears(AgeQuarters); } }
@@ -234,6 +236,38 @@ namespace Life.Domain.Model
             c.Flags.AddRange(Flags);
             for (int i = 0; i < Opportunities.Count; i++) c.Opportunities.Add(Opportunities[i].Clone());
             c.Achievements.AddRange(Achievements);
+            for (int i = 0; i < Projects.Count; i++) c.Projects.Add(Projects[i].Clone());
+            return c;
+        }
+
+        public ProjectProgress FindProject(string projectId)
+        {
+            for (int i = 0; i < Projects.Count; i++)
+            {
+                if (string.Equals(Projects[i].ProjectId, projectId, StringComparison.Ordinal)) return Projects[i];
+            }
+            return null;
+        }
+    }
+
+    public sealed class ProjectProgress
+    {
+        public string ProjectId;
+        public int CurrentStep;
+        public int TotalSteps;
+        public int StartedTick;
+        public int CompletedTick;
+        public bool IsCompleted;
+
+        public ProjectProgress Clone()
+        {
+            ProjectProgress c = new ProjectProgress();
+            c.ProjectId = ProjectId;
+            c.CurrentStep = CurrentStep;
+            c.TotalSteps = TotalSteps;
+            c.StartedTick = StartedTick;
+            c.CompletedTick = CompletedTick;
+            c.IsCompleted = IsCompleted;
             return c;
         }
     }
@@ -598,7 +632,7 @@ namespace Life.Domain.Model
 
     public sealed class GameState
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
         public const string CurrentRulesetVersion = "life-offline-v1";
 
         public string SaveId;
@@ -751,6 +785,12 @@ namespace Life.Domain.Model
             List<string> sortedFlags = new List<string>(Player.Flags);
             sortedFlags.Sort(StringComparer.Ordinal);
             sb.Append("flags=").Append(string.Join(",", sortedFlags.ToArray())).Append('\n');
+
+            for (int i = 0; i < Player.Projects.Count; i++)
+            {
+                ProjectProgress pr = Player.Projects[i];
+                sb.Append("prj=").Append(pr.ProjectId).Append('|').Append(pr.CurrentStep).Append('/').Append(pr.TotalSteps).Append('|').Append(pr.IsCompleted).Append('\n');
+            }
 
             sb.Append("world=").Append(World.CurrentTick).Append('|').Append(World.CostIndex);
             List<string> markets = new List<string>(World.MarketDemand.Keys);

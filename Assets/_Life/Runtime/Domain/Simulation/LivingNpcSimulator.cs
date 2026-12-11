@@ -113,7 +113,7 @@ namespace Life.Domain.Simulation
                 }
 
                 // Dynamic goal / occupation evolution across age stages
-                UpdateNpcLifecycle(npc);
+                UpdateNpcLifecycle(state, npc);
                 summaries.Add(npc.LastActionSummary);
             }
 
@@ -211,7 +211,7 @@ namespace Life.Domain.Simulation
             return list;
         }
 
-        private static void UpdateNpcLifecycle(NpcState npc)
+        private static void UpdateNpcLifecycle(GameState state, NpcState npc)
         {
             if (string.Equals(npc.Role, "friend", StringComparison.Ordinal))
             {
@@ -219,13 +219,41 @@ namespace Life.Domain.Simulation
                 {
                     npc.Occupation = npc.Knowledge >= 50 ? "Sinh viên công nghệ" : "Học nghề sáng tạo";
                     npc.CurrentGoal = "Xây dựng dự án đầu tay";
+                    AddNpcMilestoneJournal(state, npc, npc.Name + " vừa bước vào chặng đường mới: " + npc.Occupation + ".");
                 }
                 else if (npc.AgeYears >= 23 && npc.Occupation.IndexOf("Sinh viên", StringComparison.Ordinal) >= 0)
                 {
                     npc.Occupation = "Kỹ sư phần mềm";
                     npc.CurrentGoal = "Tìm cộng sự làm dự án cộng đồng";
+                    AddNpcMilestoneJournal(state, npc, npc.Name + " đã tốt nghiệp và trở thành " + npc.Occupation + ".");
+                }
+                else if (npc.AgeYears >= 35 && string.Equals(npc.Occupation, "Kỹ sư phần mềm", StringComparison.Ordinal))
+                {
+                    npc.Occupation = "Trưởng nhóm công nghệ";
+                    npc.CurrentGoal = "Dẫn dắt các bạn trẻ trong khu phố";
+                    AddNpcMilestoneJournal(state, npc, npc.Name + " được tín nhiệm làm " + npc.Occupation + ".");
                 }
             }
+            else if (npc.AgeYears >= 65 && npc.Occupation.IndexOf("Nghỉ hưu", StringComparison.Ordinal) < 0)
+            {
+                npc.Occupation = "Nghỉ hưu & cố vấn khu phố";
+                npc.CurrentGoal = "Chia sẻ kinh nghiệm sống với thế hệ trẻ";
+            }
+        }
+
+        private static void AddNpcMilestoneJournal(GameState state, NpcState npc, string summary)
+        {
+            if (state == null || state.Journal == null) return;
+            state.Journal.Add(new JournalEntry
+            {
+                EntryId = state.AllocateId("jrn"),
+                Tick = state.World.CurrentTick,
+                AgeYears = state.Player.AgeYears,
+                Quarter = state.World.QuarterOfYear,
+                Category = "community",
+                Title = "Tin khu phố: " + npc.Name,
+                Summary = summary
+            });
         }
 
         private static int ClampStat(int v)

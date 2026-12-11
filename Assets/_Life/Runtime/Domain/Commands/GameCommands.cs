@@ -17,6 +17,8 @@ namespace Life.Domain.Commands
         public const string ApplyForJob = "ApplyForJob";
         public const string ChooseEducation = "ChooseEducation";
         public const string CreateBranch = "CreateBranch";
+        public const string StartProject = "StartProject";
+        public const string WorkOnProject = "WorkOnProject";
     }
 
     public static class ErrorCodes

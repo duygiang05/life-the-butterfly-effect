@@ -82,6 +82,10 @@ namespace Life.Domain.Simulation
                     return HandleChooseEducation(next, command);
                 case CommandTypes.CreateBranch:
                     return HandleCreateBranch(next, command);
+                case CommandTypes.StartProject:
+                    return HandleStartProject(next, command);
+                case CommandTypes.WorkOnProject:
+                    return HandleWorkOnProject(next, command);
                 default:
                     return DomainResult.Fail(ErrorCodes.InvalidCommand, "Loại lệnh không được hỗ trợ: " + command.Type, false, state.Revision);
             }
@@ -323,6 +327,7 @@ namespace Life.Domain.Simulation
                 null,
                 null);
 
+            AchievementCatalog.EvaluateAll(next, summaries);
             next.Revision++;
             return DomainResult.Ok(next, summaries);
         }
@@ -444,6 +449,7 @@ namespace Life.Domain.Simulation
                 }
             }
 
+            AchievementCatalog.EvaluateAll(next, summaries);
             next.RngStreams.World = worldRng.CaptureState();
             next.RngStreams.Npc = npcRng.CaptureState();
             next.RngStreams.Event = eventRng.CaptureState();
@@ -526,6 +532,7 @@ namespace Life.Domain.Simulation
                 occ.OccurrenceId,
                 occ.CauseIds);
 
+            AchievementCatalog.EvaluateAll(next, summaries);
             next.Revision++;
             return DomainResult.Ok(next, summaries);
         }
@@ -533,11 +540,17 @@ namespace Life.Domain.Simulation
         private DomainResult HandlePurchaseItem(GameState next, GameCommand command)
         {
             string itemId = command.GetPayload("itemId", string.Empty);
-            string itemName = command.GetPayload("itemName", "Vật dụng");
-            long price = ParseLong(command.GetPayload("priceVnd", "0"), 0L);
+            ShopItemDefinition def = ShopAndProjectsCatalog.FindItem(itemId);
+            string itemName = def != null ? def.Name : command.GetPayload("itemName", "Vật dụng");
+            long price = def != null ? def.PriceVnd : ParseLong(command.GetPayload("priceVnd", "0"), 0L);
+
             if (string.IsNullOrEmpty(itemId) || price <= 0)
             {
                 return DomainResult.Fail(ErrorCodes.InvalidCommand, "Thông tin vật phẩm không hợp lệ.", false, next.Revision);
+            }
+            if (next.Player.HasFlag("owned_" + itemId))
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, "Bạn đã sở hữu " + itemName + " rồi.", false, next.Revision);
             }
             if (next.Player.CashVnd < price)
             {
@@ -548,9 +561,150 @@ namespace Life.Domain.Simulation
             next.Player.AssetValueVnd = checked(next.Player.AssetValueVnd + (price / 2));
             next.Player.AddFlag("owned_" + itemId);
 
-            AddJournal(next, "finance", "Mua sắm: " + itemName, "Đã mua " + itemName + " với giá " + price.ToString("N0", CultureInfo.InvariantCulture) + " VND.", null, null);
+            List<string> summaries = new List<string>();
+            summaries.Add("Đã mua " + itemName);
+            if (def != null)
+            {
+                if (!string.IsNullOrEmpty(def.PrimaryStat) && def.PrimaryDelta != 0)
+                {
+                    next.Player.SetStatClamped(def.PrimaryStat, next.Player.GetStat(def.PrimaryStat) + def.PrimaryDelta);
+                    summaries.Add(def.PrimaryStat + " +" + def.PrimaryDelta);
+                }
+                if (!string.IsNullOrEmpty(def.SecondaryStat) && def.SecondaryDelta != 0)
+                {
+                    next.Player.SetStatClamped(def.SecondaryStat, next.Player.GetStat(def.SecondaryStat) + def.SecondaryDelta);
+                    summaries.Add(def.SecondaryStat + " +" + def.SecondaryDelta);
+                }
+            }
+
+            AddJournal(next, "finance", "Mua sắm: " + itemName,
+                "Đã mua " + itemName + " với giá " + price.ToString("N0", CultureInfo.InvariantCulture) + " VND (" + string.Join(", ", summaries.ToArray()) + ").",
+                null, null);
+            AchievementCatalog.EvaluateAll(next, summaries);
             next.Revision++;
-            return DomainResult.Ok(next, new List<string> { "Đã mua " + itemName });
+            return DomainResult.Ok(next, summaries);
+        }
+
+        private DomainResult HandleStartProject(GameState next, GameCommand command)
+        {
+            string projectId = command.GetPayload("projectId", string.Empty);
+            PersonalProjectDefinition def = ShopAndProjectsCatalog.FindProject(projectId);
+            if (def == null)
+            {
+                return DomainResult.Fail(ErrorCodes.NotFound, "Không tìm thấy dự án: " + projectId, false, next.Revision);
+            }
+            if (next.Player.AgeYears < def.MinAge)
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, "Dự án '" + def.Title + "' yêu cầu từ " + def.MinAge + " tuổi.", false, next.Revision);
+            }
+            ProjectProgress existing = next.Player.FindProject(projectId);
+            if (existing != null)
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, existing.IsCompleted ? "Dự án này đã hoàn thành." : "Bạn đang thực hiện dự án này rồi.", false, next.Revision);
+            }
+            if (next.Player.ApCurrent < def.ApPerStep)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientAp, "Cần " + def.ApPerStep + " AP để khởi động dự án.", false, next.Revision);
+            }
+            if (next.Player.CashVnd < def.StartCostVnd)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientFunds, "Cần " + def.StartCostVnd.ToString("N0", CultureInfo.InvariantCulture) + " VND vốn ban đầu.", false, next.Revision);
+            }
+
+            next.Player.ApCurrent -= def.ApPerStep;
+            if (def.StartCostVnd > 0L)
+            {
+                ApplyMoneyDelta(next, command.CommandId, -def.StartCostVnd, "Khởi động dự án: " + def.Title, next.Player.Id);
+            }
+
+            ProjectProgress pr = new ProjectProgress
+            {
+                ProjectId = def.Id,
+                CurrentStep = 1,
+                TotalSteps = def.TotalSteps,
+                StartedTick = next.World.CurrentTick,
+                CompletedTick = 0,
+                IsCompleted = false
+            };
+            next.Player.Projects.Add(pr);
+
+            List<string> summaries = new List<string>
+            {
+                "Bắt đầu dự án: " + def.Title + " (1/" + def.TotalSteps + ")"
+            };
+            AddJournal(next, "project", "Khởi động: " + def.Title,
+                "Bạn đã lên kế hoạch và thực hiện bước đầu tiên cho dự án " + def.Title + " (1/" + def.TotalSteps + ").",
+                null, null);
+            next.Revision++;
+            return DomainResult.Ok(next, summaries);
+        }
+
+        private DomainResult HandleWorkOnProject(GameState next, GameCommand command)
+        {
+            string projectId = command.GetPayload("projectId", string.Empty);
+            PersonalProjectDefinition def = ShopAndProjectsCatalog.FindProject(projectId);
+            ProjectProgress pr = next.Player.FindProject(projectId);
+            if (def == null || pr == null)
+            {
+                return DomainResult.Fail(ErrorCodes.NotFound, "Không tìm thấy dự án đang thực hiện: " + projectId, false, next.Revision);
+            }
+            if (pr.IsCompleted)
+            {
+                return DomainResult.Fail(ErrorCodes.ConditionNotMet, "Dự án '" + def.Title + "' đã hoàn thành rồi.", false, next.Revision);
+            }
+            if (next.Player.ApCurrent < def.ApPerStep)
+            {
+                return DomainResult.Fail(ErrorCodes.InsufficientAp, "Cần " + def.ApPerStep + " AP để tiếp tục dự án.", false, next.Revision);
+            }
+
+            next.Player.ApCurrent -= def.ApPerStep;
+            pr.CurrentStep++;
+            List<string> summaries = new List<string>();
+
+            if (pr.CurrentStep >= pr.TotalSteps)
+            {
+                pr.CurrentStep = pr.TotalSteps;
+                pr.IsCompleted = true;
+                pr.CompletedTick = next.World.CurrentTick;
+
+                if (def.RewardVnd > 0L)
+                {
+                    ApplyMoneyDelta(next, command.CommandId, def.RewardVnd, "Hoàn thành dự án: " + def.Title, "community");
+                    summaries.Add("+" + def.RewardVnd.ToString("N0", CultureInfo.InvariantCulture) + " VND");
+                }
+                if (!string.IsNullOrEmpty(def.RewardStat1) && def.RewardDelta1 != 0)
+                {
+                    next.Player.SetStatClamped(def.RewardStat1, next.Player.GetStat(def.RewardStat1) + def.RewardDelta1);
+                    summaries.Add(def.RewardStat1 + " +" + def.RewardDelta1);
+                }
+                if (!string.IsNullOrEmpty(def.RewardStat2) && def.RewardDelta2 != 0)
+                {
+                    next.Player.SetStatClamped(def.RewardStat2, next.Player.GetStat(def.RewardStat2) + def.RewardDelta2);
+                    summaries.Add(def.RewardStat2 + " +" + def.RewardDelta2);
+                }
+                next.Player.AddFlag("completed_" + def.Id);
+                if (!string.IsNullOrEmpty(def.RewardAchievementId) && !next.Player.Achievements.Contains(def.RewardAchievementId))
+                {
+                    next.Player.Achievements.Add(def.RewardAchievementId);
+                    next.Player.Achievements.Sort(StringComparer.Ordinal);
+                }
+                summaries.Insert(0, "Hoàn thành dự án " + def.Title + "!");
+                AddJournal(next, "milestone", "Hoàn thành dự án: " + def.Title,
+                    "Sau nhiều nỗ lực, bạn đã hoàn thiện " + def.Title + " (" + string.Join(", ", summaries.ToArray()) + ").",
+                    null, null);
+                AchievementCatalog.EvaluateAll(next, summaries);
+            }
+            else
+            {
+                next.Player.SetStatClamped(StatNames.Persistence, next.Player.GetStat(StatNames.Persistence) + 2);
+                summaries.Add("Tiến độ " + def.Title + ": " + pr.CurrentStep + "/" + pr.TotalSteps + " (Kiên trì +2)");
+                AddJournal(next, "project", "Tiến triển: " + def.Title,
+                    "Hoàn tất bước " + pr.CurrentStep + "/" + pr.TotalSteps + " của dự án " + def.Title + ".",
+                    null, null);
+            }
+
+            next.Revision++;
+            return DomainResult.Ok(next, summaries);
         }
 
         private DomainResult HandleSetGoal(GameState next, GameCommand command)
@@ -627,6 +781,7 @@ namespace Life.Domain.Simulation
                 AddJournal(next, "career", "Phỏng vấn thêm kinh nghiệm", msg, null, null);
             }
 
+            AchievementCatalog.EvaluateAll(next, summaries);
             next.Revision++;
             return DomainResult.Ok(next, summaries);
         }
@@ -676,11 +831,14 @@ namespace Life.Domain.Simulation
         private DomainResult HandleCreateBranch(GameState next, GameCommand command)
         {
             string branchSaveId = command.GetPayload("branchSaveId", next.SaveId + "-branch-" + next.Revision);
+            string label = command.GetPayload("branchLabel", string.Empty).Trim();
             next.ParentSaveId = next.SaveId;
             next.SaveId = branchSaveId;
-            next.DisplayName = next.Player.Name + " (Nhánh T" + next.World.CurrentTick + ")";
+            next.DisplayName = string.IsNullOrEmpty(label)
+                ? (next.Player.Name + " (Nhánh tuổi " + next.Player.AgeYears + " Q" + next.World.QuarterOfYear + ")")
+                : (next.Player.Name + " — " + label);
             next.Revision++;
-            return DomainResult.Ok(next, new List<string> { "Đã tạo nhánh thời gian mới: " + branchSaveId });
+            return DomainResult.Ok(next, new List<string> { "Đã tạo nhánh thời gian mới: " + next.DisplayName });
         }
 
         private void ApplyEffect(
