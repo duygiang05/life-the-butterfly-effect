@@ -54,6 +54,41 @@ namespace Life.UnityClient.UI
             return _buttonSprite;
         }
 
+        public static Sprite ResolveStoryBanner(string category, bool isButterfly)
+        {
+            if (isButterfly)
+            {
+                Sprite bf = Resources.Load<Sprite>("Stories/story_butterfly");
+                if (bf != null) return bf;
+            }
+            string key = "story_community";
+            if (!string.IsNullOrEmpty(category))
+            {
+                switch (category.ToLowerInvariant())
+                {
+                    case "education":
+                    case "childhood": key = "story_education"; break;
+                    case "career":
+                    case "project": key = "story_career"; break;
+                    case "relationship": key = "story_relationship"; break;
+                    case "family": key = "story_family"; break;
+                    case "finance": key = "story_finance"; break;
+                    case "hobby": key = "story_hobby"; break;
+                    case "opportunity": key = "story_butterfly"; break;
+                    default: key = "story_community"; break;
+                }
+            }
+            return Resources.Load<Sprite>("Stories/" + key);
+        }
+
+        private static float ApplyTextScale(float baseSize)
+        {
+            bool large = Life.UnityClient.Core.Bootstrapper.Instance != null &&
+                         Life.UnityClient.Core.Bootstrapper.Instance.Settings != null &&
+                         Life.UnityClient.Core.Bootstrapper.Instance.Settings.LargeText;
+            return large ? baseSize * 1.16f : baseSize;
+        }
+
         public static RectTransform CreatePanel(Transform parent, string name, Color bgColor, bool rounded = true)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -80,7 +115,7 @@ namespace Life.UnityClient.UI
             TMP_FontAsset font = ResolveFont();
             if (font != null) tmp.font = font;
             tmp.text = text;
-            tmp.fontSize = fontSize;
+            tmp.fontSize = ApplyTextScale(fontSize);
             tmp.color = color;
             tmp.alignment = align;
             tmp.textWrappingMode = TextWrappingModes.Normal;

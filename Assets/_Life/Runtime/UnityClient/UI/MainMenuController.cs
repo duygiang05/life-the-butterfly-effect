@@ -73,7 +73,7 @@ namespace Life.UnityClient.UI
             UiTheme.CreateText(titleCard, "Tagline",
                 "Mô phỏng một đời người trong khu phố 2D Isometric ấm áp.\nMỗi lựa chọn nhỏ hôm nay có thể mở ra một cánh cửa bất ngờ nhiều năm sau.",
                 26f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản M2 v0.3.0 (70 sự kiện • 10 NPC)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản 1.0 (255 sự kiện • 12 NPC sống • Đồ họa HD)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
 
             // Action menu (right)
             RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);
@@ -157,16 +157,27 @@ namespace Life.UnityClient.UI
                         SaveSlotSummary s = slots[i];
                         string label = s.IsCorrupted
                             ? ("[LỖI] " + s.SaveId + " — " + s.ErrorMessage)
-                            : (s.PlayerName + " (" + s.SaveId + ") • " + s.AgeYears + " tuổi • Q" + s.QuarterOfYear + "/" + s.CalendarYear);
+                            : ((string.IsNullOrEmpty(s.DisplayName) ? s.PlayerName : s.DisplayName) + " • " + s.AgeYears + " tuổi • Q" + s.QuarterOfYear + "/" + s.CalendarYear);
                         Color bg = s.IsCorrupted ? UiTheme.ErrorRed : UiTheme.PrimaryGreen;
                         string capturedId = s.SaveId;
-                        Button b = UiTheme.CreateButton(_slotsListContainer, "Slot_" + s.SaveId, label, bg, Color.white, 24f, delegate
+                        Button b = UiTheme.CreateButton(_slotsListContainer, "Slot_" + s.SaveId, label, bg, Color.white, 22f, delegate
                         {
                             OnLoadSpecificSlot(capturedId);
                         });
                         b.interactable = !s.IsCorrupted;
                     }
                 }
+
+                // Import latest backup into a brand-new slot (never overwrites existing saves!)
+                UiTheme.CreateButton(_slotsListContainer, "BtnImportBackup", "Khôi phục từ tệp sao lưu mới nhất (tạo ô lưu mới)", UiTheme.SecondaryGold, UiTheme.InkText, 21f, async delegate
+                {
+                    if (Bootstrapper.Instance == null) return;
+                    SaveSlotSummary imported = await Bootstrapper.Instance.ImportLatestBackupAsync();
+                    if (imported != null)
+                    {
+                        await RefreshSlotsAsync();
+                    }
+                });
             }
         }
 
@@ -229,6 +240,17 @@ namespace Life.UnityClient.UI
                 motionLabel.text = "Giảm chuyển động (Reduced Motion): " + (settings.ReducedMotion ? "BẬT" : "TẮT");
             });
 
+            TextMeshProUGUI musicLabel = UiTheme.CreateText(body, "MusicLabel", "Nhạc nền thư giãn: " + (settings.MusicVolume > 0.01f ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "ToggleMusic", "Bật / Tắt nhạc nền", UiTheme.PrimaryGreen, Color.white, 24f, delegate
+            {
+                settings.MusicVolume = settings.MusicVolume > 0.01f ? 0f : 0.40f;
+                if (Bootstrapper.Instance != null && Bootstrapper.Instance.Audio != null)
+                {
+                    Bootstrapper.Instance.Audio.ApplySettings(settings);
+                }
+                musicLabel.text = "Nhạc nền thư giãn: " + (settings.MusicVolume > 0.01f ? "BẬT" : "TẮT");
+            });
+
             TextMeshProUGUI sfxLabel = UiTheme.CreateText(body, "SfxLabel", "Âm thanh hiệu ứng: " + (settings.SfxVolume > 0.01f ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
             UiTheme.CreateButton(body, "ToggleSfx", "Bật / Tắt âm thanh hiệu ứng", UiTheme.SecondaryGold, UiTheme.InkText, 24f, delegate
             {
@@ -240,6 +262,19 @@ namespace Life.UnityClient.UI
                 sfxLabel.text = "Âm thanh hiệu ứng: " + (settings.SfxVolume > 0.01f ? "BẬT" : "TẮT");
             });
 
+            TextMeshProUGUI textLabel = UiTheme.CreateText(body, "LargeTextLabel", "Chữ lớn dễ đọc (Large Text): " + (settings.LargeText ? "BẬT" : "TẮT"), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "ToggleLargeText", "Đổi chế độ Chữ lớn", UiTheme.AccentBlue, Color.white, 24f, delegate
+            {
+                settings.LargeText = !settings.LargeText;
+                textLabel.text = "Chữ lớn dễ đọc (Large Text): " + (settings.LargeText ? "BẬT" : "TẮT");
+            });
+
+            UiTheme.CreateButton(body, "ReplayGuide", "Xem lại hướng dẫn người chơi mới", UiTheme.SoftBorder, UiTheme.InkText, 22f, delegate
+            {
+                settings.OnboardingDone = false;
+                _settingsModal.gameObject.SetActive(false);
+            });
+
             _settingsModal.gameObject.SetActive(false);
         }
 
@@ -247,11 +282,13 @@ namespace Life.UnityClient.UI
         {
             _creditsModal = CreateModalShell("CreditsModal", "Giới thiệu & Quyền riêng tư", out Transform body);
             UiTheme.CreateText(body, "CreditsBody",
-                "LIFE — The Butterfly Effect (Unity V3 • M1 First Playable)\n\n" +
+                "LIFE — The Butterfly Effect (Unity 6 LTS • Offline 1.0 v1.0.0)\n\n" +
+                "• 255 sự kiện tiếng Việt có chiều sâu nhân-quả (Butterfly Effect), 12 NPC sống, 14 hoạt động, 12 vật phẩm cửa hàng, 6 dự án cá nhân và 16 thành tựu.\n" +
                 "• Hoàn toàn Offline-first: không thu thập dữ liệu cá nhân, không yêu cầu mạng hay đăng nhập.\n" +
-                "• Bối cảnh thành phố Việt Nam hư cấu, tiền tệ hoàn toàn là tiền ảo trong game.\n" +
-                "• Hình ảnh hiện tại là Prototype Art nguyên bản (xem Assets/_Life/Art/asset-manifest.json).",
-                24f, UiTheme.InkText, TextAlignmentOptions.Left);
+                "• Bối cảnh Phường Nắng Mới hư cấu, tiền tệ hoàn toàn là tiền ảo (VND ảo trong game).\n" +
+                "• Hỗ trợ Tạo nhánh thời gian song song & Sao lưu / Khôi phục tệp save an toàn (SHA-256).\n" +
+                "• Font tiếng Việt: Inter (SIL OFL 1.1). Nghệ thuật HD 128-PPU nguyên bản (xem Assets/_Life/Art/asset-manifest.json).",
+                22f, UiTheme.InkText, TextAlignmentOptions.Left);
             _creditsModal.gameObject.SetActive(false);
         }
 

@@ -1,6 +1,6 @@
 {
-  "catalogVersion": "0.3.0-m2",
+  "catalogVersion": "1.0.0-offline",
   "schemaVersion": 1,
   "language": "vi-VN",
-  "description": "LIFE — The Butterfly Effect M2 Life Simulator Catalog (70 events, 10 Living NPCs, 14 activities, 7 locations)"
+  "description": "LIFE — The Butterfly Effect Offline 1.0 Catalog (255 events, 12 Living NPCs, 14 activities, 12 shop items, 6 personal projects, 16 achievements, 7 locations)"
 }
