@@ -44,10 +44,18 @@ namespace Life.Editor
                 }
             }
 
-            // 2. Validate art manifest exists
+            // 2. Validate art manifest & TMP Essential Resources / Vietnamese font
             if (!File.Exists("Assets/_Life/Art/asset-manifest.json"))
             {
                 errors.Add("Missing Assets/_Life/Art/asset-manifest.json");
+            }
+            if (!File.Exists(UIBuilder.TmpSettingsPath))
+            {
+                errors.Add("Missing TMP Essential Resources (" + UIBuilder.TmpSettingsPath + "). Run UIBuilder.Run.");
+            }
+            if (!File.Exists(UIBuilder.VietnameseFontAssetPath))
+            {
+                errors.Add("Missing Vietnamese TMP_FontAsset (" + UIBuilder.VietnameseFontAssetPath + "). Run UIBuilder.Run.");
             }
 
             // 3. Validate Android PlayerSettings

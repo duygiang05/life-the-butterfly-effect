@@ -1,0 +1,4 @@
+Inter Font Family — SIL Open Font License 1.1
+Copyright (c) 2016–2024 The Inter Project Authors (https://github.com/rsms/inter)
+Bundled from Unity 6 Editor resources (Inter-Regular.ttf) for full Vietnamese (vi-VN) Unicode glyph support.
+License: SIL Open Font License (OFL) 1.1 — permits free commercial and non-commercial embedding in applications/APKs.

@@ -31,7 +31,7 @@ if ($null -eq $adbPath) {
     throw "adb.exe not found in PATH or LOCALAPPDATA\Android\Sdk\platform-tools."
 }
 
-$deviceLines = & $adbPath devices | Select-Object -Skip 1 | Where-Object { $_ -match '\s+device$' }
+$deviceLines = @(& $adbPath devices | Select-Object -Skip 1 | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '\s+device$' })
 if ($deviceLines.Count -eq 0) {
     throw "No authorized Android device connected. Enable USB debugging and authorize this PC."
 }

@@ -27,10 +27,15 @@ namespace Life.UnityClient.UI
             return ColorUtility.TryParseHtmlString(hex, out c) ? c : Color.white;
         }
 
+        private static TMP_FontAsset _cachedFont;
+
         public static TMP_FontAsset ResolveFont()
         {
-            TMP_FontAsset custom = Resources.Load<TMP_FontAsset>("Fonts/LifeVietnameseFont");
-            return custom != null ? custom : TMP_Settings.defaultFontAsset;
+            if (_cachedFont == null)
+            {
+                _cachedFont = Resources.Load<TMP_FontAsset>("Fonts/LifeVietnameseFont");
+            }
+            return _cachedFont != null ? _cachedFont : TMP_Settings.defaultFontAsset;
         }
 
         public static RectTransform CreatePanel(Transform parent, string name, Color bgColor)

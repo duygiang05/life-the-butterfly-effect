@@ -18,6 +18,27 @@ Initialize-WorkspaceTemp -ProjectRoot $ProjectRoot
 $LogsDir = Join-Path $ProjectRoot "Logs"
 if (-not (Test-Path $LogsDir)) { New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null }
 
+# Ensure TMP Essential Resources are imported before running UIBuilder (ImportPackage is synchronous via CLI -importPackage)
+$tmpSettings = Join-Path $ProjectRoot "Assets\TextMesh Pro\Resources\TMP Settings.asset"
+if (-not (Test-Path $tmpSettings)) {
+    $pkgCache = Join-Path $ProjectRoot "Library\PackageCache"
+    $tmpPkg = Get-ChildItem -Path $pkgCache -Filter "TMP Essential Resources.unitypackage" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -ne $tmpPkg) {
+        Write-Output ("==> Importing TMP Essential Resources ({0})..." -f $tmpPkg.Name)
+        $tmpLog = Join-Path $LogsDir "import-tmp.log"
+        $tmpCode = Invoke-UnityBatch -UnityExe $Unity -Arguments @(
+            "-batchmode", "-quit", "-nographics",
+            "-projectPath", $ProjectRoot,
+            "-importPackage", $tmpPkg.FullName,
+            "-logFile", $tmpLog
+        )
+        if ($tmpCode -ne 0) {
+            throw ("TMP Essential Resources import failed (exit {0}). See {1}" -f $tmpCode, $tmpLog)
+        }
+        Write-Output "    PASS: TMP Essential Resources imported."
+    }
+}
+
 if (-not $StepByStep) {
     $logFile = Join-Path $LogsDir "setup-full.log"
     Write-Output "==> Running Full M1 Setup Pipeline (Life.Editor.ProjectSetup.RunFullPipeline)..."
