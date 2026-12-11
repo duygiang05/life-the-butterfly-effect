@@ -1,6 +1,13 @@
 # Changelog — LIFE: The Butterfly Effect
 
-## [0.1.0-m1-dev] - 2026-12-12
+## [0.1.0-m1] - 2026-12-12
+### Verified & Built
+- **M0 Foundation (PASS):** Unity 6.0 LTS (`6000.0.85f2`) pinned with `Packages/packages-lock.json`, 7 `.asmdef` assemblies compiled with 0 errors, Pure C# Domain `15/15 PASS`, Unity EditMode `4/4 PASS`.
+- **M1 First Playable Preview APK (BUILD & TESTS PASS):**
+  - All 8 Editor Automation scripts passed (`Setup.ps1`), generating URP 2D renderer, 10 isometric tiles, 5 prefabs, and 5 wired scenes (`Bootstrap`, `MainMenu`, `CharacterCreator`, `Neighborhood`, `Home`).
+  - Unity PlayMode tests `2/2 PASS`.
+  - Built real Android IL2CPP ARM64 Debug Preview APK: `Builds/Android/LIFE-Android-debug.apk` (39.60 MB, SHA-256 `cdfc42dee58abdd092a15a323afa193a533a17245a2deb312e4020b7d63381f1`).
+
 ### Added
 - **M0 Foundation**:
   - Initialized Unity 6 LTS repository layout (`Assets/_Life/`, `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt`, `.gitignore`, 7 assembly definitions with `noEngineReferences: true` on Domain/Application/Infrastructure).

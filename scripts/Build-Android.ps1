@@ -16,6 +16,10 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 $Unity = Resolve-UnityExe -ProjectRoot $ProjectRoot
 Initialize-WorkspaceTemp -ProjectRoot $ProjectRoot
+# Keep Gradle cache and daemon home on workspace drive (D:) instead of low-space C:
+$gradleHome = Join-Path $ProjectRoot "Temp\GradleHome"
+New-Item -ItemType Directory -Path $gradleHome -Force | Out-Null
+$env:GRADLE_USER_HOME = $gradleHome
 $LogsDir = Join-Path $ProjectRoot "Logs"
 $BuildDir = Join-Path $ProjectRoot "Builds\Android"
 New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null

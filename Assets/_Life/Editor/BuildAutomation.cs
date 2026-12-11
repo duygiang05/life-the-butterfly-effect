@@ -45,6 +45,12 @@ namespace Life.Editor
 
         private static void RunAndroidBuild(string outputPath, bool developmentBuild)
         {
+            // Ensure Unity uses embedded Android OpenJDK / SDK / NDK when present
+            string androidPlayer = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
+            if (Directory.Exists(Path.Combine(androidPlayer, "OpenJDK"))) EditorPrefs.SetBool("JdkUseEmbedded", true);
+            if (Directory.Exists(Path.Combine(androidPlayer, "SDK"))) EditorPrefs.SetBool("SdkUseEmbedded", true);
+            if (Directory.Exists(Path.Combine(androidPlayer, "NDK"))) EditorPrefs.SetBool("NdkUseEmbedded", true);
+
             // Ensure catalog & project gates pass before building APK
             CatalogValidator.Run();
             ProjectValidator.Run();

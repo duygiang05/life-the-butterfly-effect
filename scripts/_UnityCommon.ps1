@@ -12,9 +12,9 @@ function Initialize-WorkspaceTemp {
     }
     $env:TEMP = $localTemp
     $env:TMP = $localTemp
-    # Keep .NET ILPP/Roslyn worker commit usage modest on low-pagefile machines
+    # Ensure UnityLinker/IL2CPP has enough heap (2 GB cap prevents runaway commit while avoiding Linker OOM)
     if ([string]::IsNullOrWhiteSpace($env:DOTNET_GCHeapHardLimit)) {
-        $env:DOTNET_GCHeapHardLimit = "0x20000000"
+        $env:DOTNET_GCHeapHardLimit = "0x80000000"
     }
 }
 

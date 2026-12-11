@@ -1,0 +1,12 @@
+=== LIFE M1 Android APK Verification Evidence ===
+Artifact: Builds/Android/LIFE-Android-debug.apk
+Unity Version: 6000.0.85f2 (b028303d8e7d)
+Application ID: com.lifestudio.butterflyeffect
+Version: 0.1.0 (versionCode 1)
+Size: 41,526,216 bytes (39.60 MB)
+SHA256: cdfc42dee58abdd092a15a323afa193a533a17245a2deb312e4020b7d63381f1
+Total ZIP entries: 458
+DEX files: ['classes.dex', 'classes2.dex', 'classes3.dex', 'classes4.dex']
+ARM64 native libs (7): ['lib/arm64-v8a/lib_burst_generated.so', 'lib/arm64-v8a/libc++_shared.so', 'lib/arm64-v8a/libgame.so', 'lib/arm64-v8a/libil2cpp.so', 'lib/arm64-v8a/libmain.so', 'lib/arm64-v8a/libswappywrapper.so', 'lib/arm64-v8a/libunity.so']
+Packaged LifeCatalog files (5): ['assets/LifeCatalog/activities.json', 'assets/LifeCatalog/catalog-manifest.json', 'assets/LifeCatalog/events.json', 'assets/LifeCatalog/locations.json', 'assets/LifeCatalog/npcs.json']
+AndroidManifest.xml present: True
