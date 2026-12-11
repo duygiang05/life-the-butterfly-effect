@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using System.Threading;
 using Life.Domain.Commands;
+using Life.Domain.Economy;
 using Life.Domain.Events;
 using Life.Domain.Model;
 using Life.Domain.World;
@@ -17,8 +18,9 @@ using UnityEngine.UI;
 namespace Life.UnityClient.UI
 {
     /// <summary>
-    /// Full M1 gameplay HUD for Neighborhood and Home scenes (GDD Section 9).
-    /// Reads exclusively from GameSnapshot and dispatches all player actions via Bootstrapper/IGameGateway.
+    /// Upgraded M2 Cozy Gameplay HUD with rounded 9-slice cards, touch-scrollable modals,
+    /// visual StatBars, Education & 8-Career panel, Fast-Forward (+1 Year), and Biography Summary.
+    /// Reads exclusively from GameSnapshot and dispatches all actions through Bootstrapper/IGameGateway.
     /// </summary>
     public sealed class GameplayHudController : MonoBehaviour
     {
@@ -33,6 +35,7 @@ namespace Life.UnityClient.UI
         private Button _interactButton;
         private TextMeshProUGUI _interactButtonLabel;
         private Button _advanceQuarterButton;
+        private Button _fastForwardButton;
         private GameObject _busyOverlay;
 
         // Modals
@@ -123,7 +126,6 @@ namespace Life.UnityClient.UI
             if (_genericModal != null && _genericModal.activeSelf)
             {
                 _genericModal.SetActive(false);
-                return;
             }
         }
 
@@ -170,7 +172,8 @@ namespace Life.UnityClient.UI
 
             if (_headerIdentityText != null)
             {
-                _headerIdentityText.text = p.Name + " • " + p.AgeYears + " tuổi • Q" + st.World.QuarterOfYear + "/" + st.World.CalendarYear;
+                string stage = AgeHelper.GetStageLabelVi(AgeHelper.GetStage(p.AgeQuarters));
+                _headerIdentityText.text = p.Name + "  •  " + p.AgeYears + " tuổi (" + stage + ")  •  Q" + st.World.QuarterOfYear + "/" + st.World.CalendarYear;
             }
             if (_headerApText != null)
             {
@@ -205,6 +208,7 @@ namespace Life.UnityClient.UI
         {
             if (_busyOverlay != null) _busyOverlay.SetActive(busy);
             if (_advanceQuarterButton != null) _advanceQuarterButton.interactable = !busy;
+            if (_fastForwardButton != null) _fastForwardButton.interactable = !busy;
         }
 
         private void OnErrorOccurred(string msg)
@@ -222,7 +226,7 @@ namespace Life.UnityClient.UI
             {
                 _toastText.text = msg;
                 _toastBanner.SetActive(true);
-                _toastHideTime = Time.unscaledTime + 3.5f;
+                _toastHideTime = Time.unscaledTime + 3.6f;
             }
         }
 
@@ -230,6 +234,10 @@ namespace Life.UnityClient.UI
         {
             if (_nearestNpc != null)
             {
+                if (_nearestNpc.Animator != null && _playerMove != null)
+                {
+                    _nearestNpc.Animator.FaceTowards(_playerMove.transform.position);
+                }
                 OpenActivitiesForLocation(_nearestNpc.LocationId, "Gặp gỡ " + _nearestNpc.NpcName);
                 return;
             }
@@ -261,8 +269,18 @@ namespace Life.UnityClient.UI
 
         private async void OnAdvanceQuarterClicked()
         {
-            if (Bootstrapper.Instance == null) return;
-            await Bootstrapper.Instance.AdvanceQuarterAsync();
+            if (Bootstrapper.Instance != null)
+            {
+                await Bootstrapper.Instance.AdvanceQuarterAsync();
+            }
+        }
+
+        private async void OnFastForwardYearClicked()
+        {
+            if (Bootstrapper.Instance != null)
+            {
+                await Bootstrapper.Instance.FastForwardQuartersAsync(4);
+            }
         }
 
         private void OpenActivitiesForLocation(string locationId, string headerTitle)
@@ -289,12 +307,12 @@ namespace Life.UnityClient.UI
                 bool canDo = ageOk && apOk && cashOk;
 
                 string reason = "";
-                if (!ageOk) reason = " [Tuổi " + act.MinAge + "-" + act.MaxAge + "]";
+                if (!ageOk) reason = " [Tuổi " + act.MinAge + "–" + act.MaxAge + "]";
                 else if (!apOk) reason = " [Thiếu AP]";
                 else if (!cashOk) reason = " [Thiếu tiền ảo]";
 
                 string costStr = act.ApCost + " AP" + (act.CashCostVnd > 0 ? (" • " + act.CashCostVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫") : " • Miễn phí");
-                string label = act.Label + " (" + costStr + ")" + reason;
+                string label = act.Label + "  (" + costStr + ")" + reason + "\n" + act.Description;
 
                 string capturedActId = act.Id;
                 Button b = UiTheme.CreateButton(
@@ -303,12 +321,14 @@ namespace Life.UnityClient.UI
                     label,
                     canDo ? UiTheme.PrimaryGreen : UiTheme.SoftBorder,
                     canDo ? Color.white : UiTheme.MutedText,
-                    22f,
+                    20f,
                     async delegate
                     {
                         _genericModal.SetActive(false);
                         await Bootstrapper.Instance.PerformActivityAsync(capturedActId);
                     });
+                b.GetComponent<LayoutElement>().minHeight = 84f;
+                b.GetComponent<LayoutElement>().preferredHeight = 88f;
                 b.interactable = canDo;
             }
 
@@ -320,19 +340,101 @@ namespace Life.UnityClient.UI
             _genericModal.SetActive(true);
         }
 
+        private void OpenCareerEducationModal()
+        {
+            if (Bootstrapper.Instance == null || Bootstrapper.Instance.CurrentSnapshot == null) return;
+            GameState st = Bootstrapper.Instance.CurrentSnapshot.State;
+            PlayerState p = st.Player;
+
+            ClearGenericModal("Giáo dục & Sự nghiệp (M2)");
+
+            RectTransform summaryCard = UiTheme.CreatePanel(_genericBodyContainer, "EduCareerSummary", UiTheme.CardSoftBg, true);
+            VerticalLayoutGroup svlg = summaryCard.gameObject.AddComponent<VerticalLayoutGroup>();
+            svlg.padding = new RectOffset(20, 20, 14, 14);
+            svlg.spacing = 6f;
+            UiTheme.CreateText(summaryCard, "CurEdu", "Học vấn hiện tại: " + CareerEducationCatalog.GetEducationLabelVi(p.EducationStatus), 22f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateText(summaryCard, "CurJob", "Nghề nghiệp: " + CareerEducationCatalog.GetCareerLabelVi(p.CareerId, p.CareerLevel) + "  •  Thu nhập: " + p.QuarterIncomeVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫/quý", 22f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+
+            // Education paths section
+            UiTheme.CreateText(_genericBodyContainer, "EduHeader", "Định hướng Học tập (1 AP):", 25f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            for (int i = 0; i < CareerEducationCatalog.EducationPaths.Length; i++)
+            {
+                EducationPathDefinition edu = CareerEducationCatalog.EducationPaths[i];
+                bool ageOk = p.AgeYears >= edu.MinAge;
+                bool scholarship = p.GetStat(StatNames.Knowledge) >= edu.MinKnowledgeForScholarship && p.GetStat(StatNames.Persistence) >= 50;
+                long fee = scholarship ? (edu.TuitionPerQuarterVnd / 4L) : edu.TuitionPerQuarterVnd;
+                bool canEnroll = ageOk && p.ApCurrent >= 1 && p.CashVnd >= fee;
+
+                string feeText = fee.ToString("N0", CultureInfo.InvariantCulture) + " ₫" + (scholarship ? " (Học bổng 75%!)" : "");
+                string lockNote = !ageOk ? (" [Từ " + edu.MinAge + " tuổi]") : (p.CashVnd < fee ? " [Chưa đủ tiền ảo]" : (p.ApCurrent < 1 ? " [Hết AP]" : ""));
+                string btnLabel = edu.DisplayName + " — " + feeText + lockNote + "\n" + edu.Description;
+
+                string capEduId = edu.Id;
+                Button b = UiTheme.CreateButton(_genericBodyContainer, "Edu_" + edu.Id, btnLabel,
+                    canEnroll ? UiTheme.AccentBlue : UiTheme.SoftBorder,
+                    canEnroll ? Color.white : UiTheme.MutedText, 19f,
+                    async delegate
+                    {
+                        _genericModal.SetActive(false);
+                        await Bootstrapper.Instance.ChooseEducationAsync(capEduId);
+                    });
+                b.GetComponent<LayoutElement>().minHeight = 82f;
+                b.GetComponent<LayoutElement>().preferredHeight = 86f;
+                b.interactable = canEnroll;
+            }
+
+            // 8 Career tracks section
+            UiTheme.CreateText(_genericBodyContainer, "CareerHeader", "8 Nhóm Nghề Nghiệp — Ứng tuyển / Thăng tiến (1 AP):", 25f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            for (int i = 0; i < CareerEducationCatalog.Careers.Length; i++)
+            {
+                CareerTrackDefinition tr = CareerEducationCatalog.Careers[i];
+                bool ageOk = p.AgeYears >= tr.MinAge;
+                bool canApply = ageOk && p.ApCurrent >= 1;
+                int demand;
+                if (!st.World.MarketDemand.TryGetValue(tr.MarketKey, out demand)) demand = 100;
+
+                string actionWord = string.Equals(p.CareerId, tr.Id, StringComparison.Ordinal) ? "Xin thăng tiến" : "Ứng tuyển";
+                string lockNote = !ageOk ? (" [Từ " + tr.MinAge + " tuổi]") : (p.ApCurrent < 1 ? " [Hết AP]" : "");
+                string btnLabel = actionWord + ": " + tr.DisplayName + " (Nhu cầu TT: " + demand + " • Lương nền: " + tr.BaseQuarterSalaryVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫/Q)" + lockNote + "\n" + tr.Description;
+
+                string capCareerId = tr.Id;
+                Button b = UiTheme.CreateButton(_genericBodyContainer, "Job_" + tr.Id, btnLabel,
+                    canApply ? UiTheme.PrimaryGreen : UiTheme.SoftBorder,
+                    canApply ? Color.white : UiTheme.MutedText, 19f,
+                    async delegate
+                    {
+                        _genericModal.SetActive(false);
+                        await Bootstrapper.Instance.ApplyForJobAsync(capCareerId);
+                    });
+                b.GetComponent<LayoutElement>().minHeight = 84f;
+                b.GetComponent<LayoutElement>().preferredHeight = 88f;
+                b.interactable = canApply;
+            }
+
+            _genericModal.SetActive(true);
+        }
+
         private void OpenJournalModal()
         {
             if (Bootstrapper.Instance == null || Bootstrapper.Instance.CurrentSnapshot == null) return;
             GameState st = Bootstrapper.Instance.CurrentSnapshot.State;
-            ClearGenericModal("Nhật ký cuộc đời (" + st.Journal.Count + " mục)");
+            ClearGenericModal("Nhật ký cuộc đời (" + st.Journal.Count + " ghi chép)");
 
-            int start = Math.Max(0, st.Journal.Count - 12);
+            int start = Math.Max(0, st.Journal.Count - 30);
             for (int i = st.Journal.Count - 1; i >= start; i--)
             {
                 JournalEntry j = st.Journal[i];
-                string causalTag = (j.CauseIds != null && j.CauseIds.Count > 0) ? " [Hiệu ứng cánh bướm]" : "";
-                string line = "• [Tuổi " + j.AgeYears + " • Q" + j.Quarter + "] " + j.Title + causalTag + "\n  " + j.Summary;
-                UiTheme.CreateText(_genericBodyContainer, "J_" + j.EntryId, line, 20f, UiTheme.InkText, TextAlignmentOptions.Left);
+                bool isButterfly = j.CauseIds != null && j.CauseIds.Count > 0;
+                RectTransform itemCard = UiTheme.CreatePanel(_genericBodyContainer, "J_" + j.EntryId,
+                    isButterfly ? new Color(0.98f, 0.94f, 0.84f, 1f) : UiTheme.CardSoftBg, true);
+                VerticalLayoutGroup vlg = itemCard.gameObject.AddComponent<VerticalLayoutGroup>();
+                vlg.padding = new RectOffset(18, 18, 12, 12);
+                vlg.spacing = 4f;
+
+                string tag = isButterfly ? "  [Hiệu ứng cánh bướm]" : "";
+                UiTheme.CreateText(itemCard, "Head", "[Tuổi " + j.AgeYears + " • Q" + j.Quarter + "]  " + j.Title + tag, 21f,
+                    isButterfly ? UiTheme.PrimaryGreen : UiTheme.InkText, TextAlignmentOptions.Left);
+                UiTheme.CreateText(itemCard, "Sum", j.Summary, 19f, UiTheme.MutedText, TextAlignmentOptions.Left);
             }
             _genericModal.SetActive(true);
         }
@@ -342,27 +444,42 @@ namespace Life.UnityClient.UI
             if (Bootstrapper.Instance == null || Bootstrapper.Instance.CurrentSnapshot == null) return;
             GameState st = Bootstrapper.Instance.CurrentSnapshot.State;
             PlayerState p = st.Player;
-            ClearGenericModal("Hồ sơ & Tài chính — " + p.Name);
+            ClearGenericModal("Hồ sơ, Chỉ số & Sổ Tài chính — " + p.Name);
 
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("Giai đoạn: " + AgeHelper.GetStageLabelVi(AgeHelper.GetStage(p.AgeQuarters)) + " (" + p.AgeYears + " tuổi)");
-            sb.AppendLine("Mục tiêu hiện tại: " + p.CurrentGoal);
-            sb.AppendLine("Sức khỏe: " + p.GetStat(StatNames.Health) + "  |  Tinh thần: " + p.GetStat(StatNames.Mood) + "  |  Năng lượng: " + p.GetStat(StatNames.Energy));
-            sb.AppendLine("Học thuật: " + p.GetStat(StatNames.Knowledge) + "  |  Kỹ năng nghề: " + p.GetStat(StatNames.CareerSkill) + "  |  Sáng tạo: " + p.GetStat(StatNames.Creativity));
-            sb.AppendLine("Giao tiếp: " + p.GetStat(StatNames.Social) + "  |  Danh tiếng: " + p.GetStat(StatNames.Reputation) + "  |  Gắn kết: " + p.GetStat(StatNames.Belonging));
-            sb.AppendLine("Tiền mặt ảo: " + p.CashVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫  |  Ký ức: " + st.Memories.Count + "  |  Hiệu ứng đang chờ: " + CountPendingEffects(st));
-            UiTheme.CreateText(_genericBodyContainer, "StatsBlock", sb.ToString(), 22f, UiTheme.InkText, TextAlignmentOptions.Left);
+            RectTransform infoCard = UiTheme.CreatePanel(_genericBodyContainer, "InfoCard", UiTheme.CardSoftBg, true);
+            VerticalLayoutGroup ivlg = infoCard.gameObject.AddComponent<VerticalLayoutGroup>();
+            ivlg.padding = new RectOffset(18, 18, 12, 12);
+            ivlg.spacing = 4f;
+            UiTheme.CreateText(infoCard, "Meta",
+                AgeHelper.GetStageLabelVi(AgeHelper.GetStage(p.AgeQuarters)) + " (" + p.AgeYears + " tuổi)  •  " +
+                CareerEducationCatalog.GetEducationLabelVi(p.EducationStatus) + "  •  " +
+                CareerEducationCatalog.GetCareerLabelVi(p.CareerId, p.CareerLevel),
+                21f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateText(infoCard, "Goal", "Mục tiêu: " + p.CurrentGoal + "  |  Ký ức: " + st.Memories.Count + "  |  Chuỗi nhân quả: " + st.CausalEdges.Count,
+                19f, UiTheme.MutedText, TextAlignmentOptions.Left);
 
-            // Last 4 money ledger entries
-            UiTheme.CreateText(_genericBodyContainer, "LedgerHeader", "Sổ thu chi gần đây (Ledger):", 24f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
-            int lStart = Math.Max(0, st.MoneyLedger.Count - 4);
+            // Visual Stat Bars (no single human-value score per GDD 3.1!)
+            UiTheme.CreateStatBar(_genericBodyContainer, "Sức khỏe", p.GetStat(StatNames.Health), UiTheme.PrimaryGreen);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Tinh thần", p.GetStat(StatNames.Mood), UiTheme.SecondaryGold);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Năng lượng", p.GetStat(StatNames.Energy), UiTheme.AccentBlue);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Học thuật", p.GetStat(StatNames.Knowledge), UiTheme.AccentBlue);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Kỹ năng nghề", p.GetStat(StatNames.CareerSkill), UiTheme.PrimaryGreen);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Sáng tạo", p.GetStat(StatNames.Creativity), UiTheme.SecondaryGold);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Giao tiếp", p.GetStat(StatNames.Social), UiTheme.AccentBlue);
+            UiTheme.CreateStatBar(_genericBodyContainer, "Gắn kết cộng đồng", p.GetStat(StatNames.Belonging), UiTheme.PrimaryGreen);
+
+            UiTheme.CreateText(_genericBodyContainer, "LedgerHeader",
+                "Sổ Tài chính (Tiền mặt: " + p.CashVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫ • Tài sản ròng: " + p.NetWorthVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫):",
+                22f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            int lStart = Math.Max(0, st.MoneyLedger.Count - 8);
             for (int i = st.MoneyLedger.Count - 1; i >= lStart; i--)
             {
                 MoneyLedgerEntry e = st.MoneyLedger[i];
                 string sign = e.AmountVnd >= 0 ? "+" : "";
+                Color col = e.AmountVnd >= 0 ? UiTheme.PrimaryGreen : UiTheme.ErrorRed;
                 UiTheme.CreateText(_genericBodyContainer, "Led_" + e.EntryId,
                     "  " + sign + e.AmountVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫ — " + e.Reason + " (Còn: " + e.BalanceAfterVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫)",
-                    19f, UiTheme.MutedText, TextAlignmentOptions.Left);
+                    19f, col, TextAlignmentOptions.Left);
             }
 
             _genericModal.SetActive(true);
@@ -372,7 +489,7 @@ namespace Life.UnityClient.UI
         {
             if (Bootstrapper.Instance == null || Bootstrapper.Instance.CurrentSnapshot == null) return;
             GameState st = Bootstrapper.Instance.CurrentSnapshot.State;
-            ClearGenericModal("Quan hệ & NPC sống (" + st.Npcs.Count + " người)");
+            ClearGenericModal("Quan hệ & NPC sống (" + st.Npcs.Count + " cư dân)");
 
             for (int i = 0; i < st.Npcs.Count; i++)
             {
@@ -380,10 +497,15 @@ namespace Life.UnityClient.UI
                 RelationshipEdge edge = st.FindRelationship(st.Player.Id, npc.Id);
                 int closeness = edge != null ? edge.Closeness : 0;
                 int trust = edge != null ? edge.Trust : 0;
-                string txt = npc.Name + " (" + npc.AgeYears + " tuổi • " + npc.Occupation + ")\n" +
-                             "  Thân thiết: " + closeness + "/100  |  Tin tưởng: " + trust + "/100  |  Đang ở: " + npc.CurrentLocationId + "\n" +
-                             "  Gần đây: " + npc.LastActionSummary;
-                UiTheme.CreateText(_genericBodyContainer, "Npc_" + npc.Id, txt, 21f, UiTheme.InkText, TextAlignmentOptions.Left);
+
+                RectTransform card = UiTheme.CreatePanel(_genericBodyContainer, "NpcCard_" + npc.Id, UiTheme.CardSoftBg, true);
+                VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
+                vlg.padding = new RectOffset(18, 18, 12, 12);
+                vlg.spacing = 4f;
+
+                UiTheme.CreateText(card, "Name", npc.Name + "  (" + npc.AgeYears + " tuổi • " + npc.Occupation + ")  •  Đang ở: " + npc.CurrentLocationId, 21f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+                UiTheme.CreateText(card, "Rel", "Thân thiết: " + closeness + "/100   |   Tin tưởng: " + trust + "/100   |   Mục tiêu: " + npc.CurrentGoal, 19f, UiTheme.InkText, TextAlignmentOptions.Left);
+                UiTheme.CreateText(card, "Act", "Hoạt động quý gần nhất: " + npc.LastActionSummary, 18f, UiTheme.MutedText, TextAlignmentOptions.Left);
             }
             _genericModal.SetActive(true);
         }
@@ -392,7 +514,7 @@ namespace Life.UnityClient.UI
         {
             if (Bootstrapper.Instance == null || Bootstrapper.Instance.Gateway == null) return;
             GameCatalog catalog = Bootstrapper.Instance.Gateway.Catalog;
-            ClearGenericModal("Bản đồ khu phố — Đi tới hoặc chọn hoạt động");
+            ClearGenericModal("Bản đồ khu phố — Đi tới hoặc thực hiện hoạt động");
 
             for (int i = 0; i < catalog.Locations.Count; i++)
             {
@@ -403,9 +525,9 @@ namespace Life.UnityClient.UI
                 int gx = loc.GridX;
                 int gy = loc.GridY;
 
-                UiTheme.CreateButton(_genericBodyContainer, "MapLoc_" + loc.Id,
-                    loc.DisplayName + " — " + loc.Description,
-                    UiTheme.AccentBlue, Color.white, 21f,
+                Button b = UiTheme.CreateButton(_genericBodyContainer, "MapLoc_" + loc.Id,
+                    loc.DisplayName + "\n" + loc.Description,
+                    UiTheme.AccentBlue, Color.white, 20f,
                     async delegate
                     {
                         _genericModal.SetActive(false);
@@ -425,6 +547,8 @@ namespace Life.UnityClient.UI
                             OpenActivitiesForLocation(capLocId, capName);
                         }
                     });
+                b.GetComponent<LayoutElement>().minHeight = 82f;
+                b.GetComponent<LayoutElement>().preferredHeight = 86f;
             }
             _genericModal.SetActive(true);
         }
@@ -443,7 +567,7 @@ namespace Life.UnityClient.UI
             _storyWhyButton.gameObject.SetActive(hasCauses);
             if (hasCauses)
             {
-                StringBuilder causeSb = new StringBuilder("Nguồn gốc hiệu ứng cánh bướm:\n");
+                StringBuilder causeSb = new StringBuilder("Nguồn gốc Hiệu ứng Cánh Bướm:\n");
                 for (int i = 0; i < occ.CauseIds.Count; i++)
                 {
                     string pid = occ.CauseIds[i];
@@ -477,11 +601,13 @@ namespace Life.UnityClient.UI
                     label,
                     ch.IsAvailable ? UiTheme.PrimaryGreen : UiTheme.SoftBorder,
                     ch.IsAvailable ? Color.white : UiTheme.MutedText,
-                    24f,
+                    22f,
                     async delegate
                     {
                         await Bootstrapper.Instance.ResolveEventAsync(occId, choiceId);
                     });
+                b.GetComponent<LayoutElement>().minHeight = 72f;
+                b.GetComponent<LayoutElement>().preferredHeight = 76f;
                 b.interactable = ch.IsAvailable;
             }
 
@@ -490,16 +616,10 @@ namespace Life.UnityClient.UI
 
         private void ShowLifeSummaryModal(GameState st)
         {
-            ClearGenericModal("Tiểu sử & Tổng kết cuộc đời — " + st.Player.Name);
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine(st.Player.Name + " đã đi trọn hành trình tại " + st.World.RegionName + " đến tuổi " + st.Player.AgeYears + ".");
-            sb.AppendLine("• Tổng sự kiện đã trải qua: " + st.Occurrences.Count);
-            sb.AppendLine("• Ký ức lưu giữ: " + st.Memories.Count + "  |  Liên kết nhân quả: " + st.CausalEdges.Count);
-            sb.AppendLine("• Tài sản ảo cuối đời: " + st.Player.NetWorthVnd.ToString("N0", CultureInfo.InvariantCulture) + " ₫");
-            sb.AppendLine("• Thành tựu: " + (st.Player.Achievements.Count > 0 ? string.Join(", ", st.Player.Achievements.ToArray()) : "Sống trọn vẹn từng quý"));
-            UiTheme.CreateText(_genericBodyContainer, "SummaryText", sb.ToString(), 24f, UiTheme.InkText, TextAlignmentOptions.Left);
-
-            UiTheme.CreateButton(_genericBodyContainer, "BtnBackToMenu", "Quay về Menu chính", UiTheme.PrimaryGreen, Color.white, 26f, async delegate
+            ClearGenericModal("Tổng kết Cuộc đời — " + st.Player.Name);
+            string bio = LifeBiographyBuilder.BuildBiography(st);
+            UiTheme.CreateText(_genericBodyContainer, "BioText", bio, 21f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(_genericBodyContainer, "BtnBackToMenu", "Quay về Menu chính để bắt đầu cuộc đời mới", UiTheme.PrimaryGreen, Color.white, 24f, async delegate
             {
                 await Bootstrapper.Instance.Router.LoadSceneAsync(SceneIds.MainMenu, null, CancellationToken.None);
             });
@@ -513,16 +633,6 @@ namespace Life.UnityClient.UI
             {
                 Destroy(_genericBodyContainer.GetChild(c).gameObject);
             }
-        }
-
-        private static int CountPendingEffects(GameState st)
-        {
-            int n = 0;
-            for (int i = 0; i < st.ScheduledEffects.Count; i++)
-            {
-                if (st.ScheduledEffects[i].Status == "pending") n++;
-            }
-            return n;
         }
 
         private void BuildHud()
@@ -545,88 +655,108 @@ namespace Life.UnityClient.UI
             _safeRoot = safeGo.GetComponent<RectTransform>();
             UiTheme.StretchFull(_safeRoot);
 
-            // Top bar
-            RectTransform topBar = UiTheme.CreatePanel(_safeRoot, "TopBar", new Color(0.97f, 0.95f, 0.91f, 0.94f));
-            topBar.anchorMin = new Vector2(0.01f, 0.90f);
-            topBar.anchorMax = new Vector2(0.99f, 0.99f);
+            // Sleek Rounded Floating TopBar
+            RectTransform topBar = UiTheme.CreatePanel(_safeRoot, "TopBar", new Color(1f, 0.99f, 0.97f, 0.96f), true);
+            topBar.anchorMin = new Vector2(0.015f, 0.895f);
+            topBar.anchorMax = new Vector2(0.985f, 0.985f);
             topBar.offsetMin = Vector2.zero;
             topBar.offsetMax = Vector2.zero;
 
             HorizontalLayoutGroup thlg = topBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            thlg.padding = new RectOffset(20, 20, 10, 10);
-            thlg.spacing = 24f;
+            thlg.padding = new RectOffset(24, 20, 10, 10);
+            thlg.spacing = 18f;
             thlg.childControlWidth = true;
             thlg.childControlHeight = true;
 
-            _headerIdentityText = UiTheme.CreateText(topBar, "Identity", "Minh An • 6 tuổi • Q1/2030", 26f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _headerApText = UiTheme.CreateText(topBar, "ApPips", "AP ●●●", 28f, UiTheme.PrimaryGreen, TextAlignmentOptions.Center);
-            _headerCashText = UiTheme.CreateText(topBar, "Cash", "300.000 ₫", 26f, UiTheme.SecondaryGold, TextAlignmentOptions.Right);
+            _headerIdentityText = UiTheme.CreateText(topBar, "Identity", "Minh An • 6 tuổi • Q1/2030", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _headerIdentityText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 2.2f;
 
-            Button menuBtn = UiTheme.CreateButton(topBar, "BtnMenu", "Menu", UiTheme.SoftBorder, UiTheme.InkText, 22f, async delegate
+            _headerApText = UiTheme.CreateText(topBar, "ApPips", "AP ●●●", 26f, UiTheme.PrimaryGreen, TextAlignmentOptions.Center);
+            _headerApText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.8f;
+
+            _headerCashText = UiTheme.CreateText(topBar, "Cash", "300.000 ₫", 25f, UiTheme.SecondaryGold, TextAlignmentOptions.Right);
+            _headerCashText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.0f;
+
+            Button menuBtn = UiTheme.CreateButton(topBar, "BtnMenu", "Menu", UiTheme.SoftBorder, UiTheme.InkText, 21f, async delegate
             {
                 if (Bootstrapper.Instance != null)
                 {
                     await Bootstrapper.Instance.Router.LoadSceneAsync(SceneIds.MainMenu, null, CancellationToken.None);
                 }
             });
-            menuBtn.GetComponent<LayoutElement>().preferredWidth = 140f;
+            LayoutElement menuLe = menuBtn.GetComponent<LayoutElement>();
+            menuLe.minWidth = 128f;
+            menuLe.preferredWidth = 136f;
 
             // Toast banner
-            RectTransform toastRt = UiTheme.CreatePanel(_safeRoot, "ToastBanner", UiTheme.PrimaryGreen);
-            toastRt.anchorMin = new Vector2(0.22f, 0.81f);
-            toastRt.anchorMax = new Vector2(0.78f, 0.88f);
+            RectTransform toastRt = UiTheme.CreatePanel(_safeRoot, "ToastBanner", UiTheme.PrimaryGreen, true);
+            toastRt.anchorMin = new Vector2(0.20f, 0.805f);
+            toastRt.anchorMax = new Vector2(0.80f, 0.880f);
             toastRt.offsetMin = Vector2.zero;
             toastRt.offsetMax = Vector2.zero;
-            _toastText = UiTheme.CreateText(toastRt, "ToastText", "", 22f, Color.white, TextAlignmentOptions.Center);
+            _toastText = UiTheme.CreateText(toastRt, "ToastText", "", 21f, Color.white, TextAlignmentOptions.Center);
             UiTheme.StretchFull(_toastText.rectTransform);
             _toastBanner = toastRt.gameObject;
             _toastBanner.SetActive(false);
 
-            // Virtual Joystick (bottom-left above bottom bar)
-            RectTransform joyBg = UiTheme.CreatePanel(_safeRoot, "VirtualJoystick", new Color(0.15f, 0.20f, 0.27f, 0.28f));
-            joyBg.anchorMin = new Vector2(0.03f, 0.14f);
-            joyBg.anchorMax = new Vector2(0.03f, 0.14f);
+            // Circular Styled Virtual Joystick (bottom-left)
+            RectTransform joyBg = UiTheme.CreatePanel(_safeRoot, "VirtualJoystick", Color.white, false);
+            Image jBaseImg = joyBg.GetComponent<Image>();
+            Sprite jBaseSp = Resources.Load<Sprite>("UI/ui_joystick_base");
+            if (jBaseSp != null) jBaseImg.sprite = jBaseSp;
+            else jBaseImg.color = new Color(0.15f, 0.20f, 0.27f, 0.28f);
+
+            joyBg.anchorMin = new Vector2(0.03f, 0.145f);
+            joyBg.anchorMax = new Vector2(0.03f, 0.145f);
             joyBg.pivot = new Vector2(0f, 0f);
-            joyBg.sizeDelta = new Vector2(180f, 180f);
-            RectTransform joyHandle = UiTheme.CreatePanel(joyBg, "Handle", new Color(0.30f, 0.46f, 0.43f, 0.85f));
+            joyBg.sizeDelta = new Vector2(190f, 190f);
+
+            RectTransform joyHandle = UiTheme.CreatePanel(joyBg, "Handle", Color.white, false);
+            Image jKnobImg = joyHandle.GetComponent<Image>();
+            Sprite jKnobSp = Resources.Load<Sprite>("UI/ui_joystick_knob");
+            if (jKnobSp != null) jKnobImg.sprite = jKnobSp;
+            else jKnobImg.color = UiTheme.PrimaryGreen;
+
             joyHandle.anchorMin = new Vector2(0.5f, 0.5f);
             joyHandle.anchorMax = new Vector2(0.5f, 0.5f);
-            joyHandle.sizeDelta = new Vector2(72f, 72f);
+            joyHandle.sizeDelta = new Vector2(82f, 82f);
             _joystick = joyBg.gameObject.AddComponent<VirtualJoystick>();
-            _joystick.Configure(joyBg, joyHandle, 56f);
+            _joystick.Configure(joyBg, joyHandle, 58f);
 
-            // Interact button (bottom-right above bottom bar)
-            _interactButton = UiTheme.CreateButton(_safeRoot, "BtnInteract", "Tương tác", UiTheme.SecondaryGold, UiTheme.InkText, 26f, OnInteractClicked);
+            // Dynamic Interact button (bottom-right above bar)
+            _interactButton = UiTheme.CreateButton(_safeRoot, "BtnInteract", "Tương tác", UiTheme.SecondaryGold, UiTheme.InkText, 24f, OnInteractClicked);
             RectTransform interRt = _interactButton.GetComponent<RectTransform>();
-            interRt.anchorMin = new Vector2(0.78f, 0.15f);
-            interRt.anchorMax = new Vector2(0.97f, 0.25f);
+            interRt.anchorMin = new Vector2(0.76f, 0.155f);
+            interRt.anchorMax = new Vector2(0.975f, 0.255f);
             interRt.offsetMin = Vector2.zero;
             interRt.offsetMax = Vector2.zero;
             _interactButtonLabel = _interactButton.GetComponentInChildren<TextMeshProUGUI>();
             _interactButton.interactable = false;
 
-            // Bottom action bar
-            RectTransform bottomBar = UiTheme.CreatePanel(_safeRoot, "BottomBar", new Color(0.97f, 0.95f, 0.91f, 0.94f));
-            bottomBar.anchorMin = new Vector2(0.01f, 0.01f);
-            bottomBar.anchorMax = new Vector2(0.99f, 0.11f);
+            // Sleek Rounded Floating Bottom Action Bar (M2 complete!)
+            RectTransform bottomBar = UiTheme.CreatePanel(_safeRoot, "BottomBar", new Color(1f, 0.99f, 0.97f, 0.96f), true);
+            bottomBar.anchorMin = new Vector2(0.015f, 0.015f);
+            bottomBar.anchorMax = new Vector2(0.985f, 0.115f);
             bottomBar.offsetMin = Vector2.zero;
             bottomBar.offsetMax = Vector2.zero;
 
             HorizontalLayoutGroup bhlg = bottomBar.gameObject.AddComponent<HorizontalLayoutGroup>();
             bhlg.padding = new RectOffset(14, 14, 10, 10);
-            bhlg.spacing = 12f;
+            bhlg.spacing = 10f;
             bhlg.childControlWidth = true;
             bhlg.childControlHeight = true;
 
-            UiTheme.CreateButton(bottomBar, "BtnJournal", "Nhật ký", UiTheme.SoftBorder, UiTheme.InkText, 24f, OpenJournalModal);
-            UiTheme.CreateButton(bottomBar, "BtnProfile", "Hồ sơ", UiTheme.SoftBorder, UiTheme.InkText, 24f, OpenProfileModal);
-            UiTheme.CreateButton(bottomBar, "BtnRelations", "Quan hệ", UiTheme.SoftBorder, UiTheme.InkText, 24f, OpenRelationshipsModal);
-            UiTheme.CreateButton(bottomBar, "BtnMap", "Bản đồ", UiTheme.AccentBlue, Color.white, 24f, OpenMapMenuModal);
-            UiTheme.CreateButton(bottomBar, "BtnActivities", "Hoạt động", UiTheme.PrimaryGreen, Color.white, 24f, delegate
+            UiTheme.CreateButton(bottomBar, "BtnJournal", "Nhật ký", UiTheme.CardSoftBg, UiTheme.InkText, 21f, OpenJournalModal);
+            UiTheme.CreateButton(bottomBar, "BtnProfile", "Hồ sơ", UiTheme.CardSoftBg, UiTheme.InkText, 21f, OpenProfileModal);
+            UiTheme.CreateButton(bottomBar, "BtnRelations", "Quan hệ", UiTheme.CardSoftBg, UiTheme.InkText, 21f, OpenRelationshipsModal);
+            UiTheme.CreateButton(bottomBar, "BtnCareerEdu", "Học & Nghề", UiTheme.AccentBlue, Color.white, 21f, OpenCareerEducationModal);
+            UiTheme.CreateButton(bottomBar, "BtnMap", "Bản đồ", UiTheme.AccentBlue, Color.white, 21f, OpenMapMenuModal);
+            UiTheme.CreateButton(bottomBar, "BtnActivities", "Hoạt động", UiTheme.PrimaryGreen, Color.white, 21f, delegate
             {
                 OpenActivitiesForLocation(null, "Tất cả hoạt động trong khu phố");
             });
-            _advanceQuarterButton = UiTheme.CreateButton(bottomBar, "BtnAdvanceQuarter", "Tiến quý (+1Q)", UiTheme.SecondaryGold, UiTheme.InkText, 26f, OnAdvanceQuarterClicked);
+            _advanceQuarterButton = UiTheme.CreateButton(bottomBar, "BtnAdvanceQuarter", "+1 Quý", UiTheme.SecondaryGold, UiTheme.InkText, 22f, OnAdvanceQuarterClicked);
+            _fastForwardButton = UiTheme.CreateButton(bottomBar, "BtnFastForward", "+1 Năm", UiTheme.PrimaryGreen, Color.white, 21f, OnFastForwardYearClicked);
 
             BuildStoryModal();
             BuildGenericModal();
@@ -636,76 +766,58 @@ namespace Life.UnityClient.UI
 
         private void BuildStoryModal()
         {
-            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "StoryCardModal", UiTheme.ModalBackdrop);
+            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "StoryCardModal", UiTheme.ModalBackdrop, false);
             UiTheme.StretchFull(overlay);
             _storyModal = overlay.gameObject;
 
-            RectTransform card = UiTheme.CreatePanel(overlay, "StoryCard", UiTheme.PanelBg);
-            card.anchorMin = new Vector2(0.16f, 0.12f);
-            card.anchorMax = new Vector2(0.84f, 0.88f);
-            card.offsetMin = Vector2.zero;
-            card.offsetMax = Vector2.zero;
-
-            VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(36, 36, 30, 30);
-            vlg.spacing = 16f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            _storyTitle = UiTheme.CreateText(card, "Title", "", 34f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
-            _storyBody = UiTheme.CreateText(card, "Body", "", 25f, UiTheme.InkText, TextAlignmentOptions.Left);
-
-            _storyWhyButton = UiTheme.CreateButton(card, "BtnWhy", "Vì sao sự kiện này xuất hiện?", UiTheme.AccentBlue, Color.white, 20f, delegate
-            {
-                _storyCausalText.gameObject.SetActive(!_storyCausalText.gameObject.activeSelf);
-            });
-            _storyCausalText = UiTheme.CreateText(card, "CausalInfo", "", 20f, UiTheme.MutedText, TextAlignmentOptions.Left);
-            _storyCausalText.gameObject.SetActive(false);
-
-            GameObject choicesGo = new GameObject("Choices", typeof(RectTransform));
-            choicesGo.transform.SetParent(card, false);
-            VerticalLayoutGroup cvlg = choicesGo.AddComponent<VerticalLayoutGroup>();
-            cvlg.spacing = 12f;
-            cvlg.childControlWidth = true;
-            cvlg.childControlHeight = true;
-            cvlg.childForceExpandHeight = false;
-            _storyChoicesContainer = choicesGo.transform;
-
-            _storyModal.SetActive(false);
-        }
-
-        private void BuildGenericModal()
-        {
-            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "GenericModal", UiTheme.ModalBackdrop);
-            UiTheme.StretchFull(overlay);
-            _genericModal = overlay.gameObject;
-
-            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg);
+            RectTransform card = UiTheme.CreatePanel(overlay, "StoryCard", UiTheme.PanelBg, true);
             card.anchorMin = new Vector2(0.14f, 0.10f);
             card.anchorMax = new Vector2(0.86f, 0.90f);
             card.offsetMin = Vector2.zero;
             card.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(32, 32, 26, 26);
+            vlg.padding = new RectOffset(36, 36, 28, 28);
             vlg.spacing = 14f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandHeight = false;
 
-            _genericTitle = UiTheme.CreateText(card, "Title", "", 32f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            _storyTitle = UiTheme.CreateText(card, "Title", "", 34f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            _storyBody = UiTheme.CreateText(card, "Body", "", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
 
-            GameObject bodyGo = new GameObject("Body", typeof(RectTransform));
-            bodyGo.transform.SetParent(card, false);
-            VerticalLayoutGroup bvlg = bodyGo.AddComponent<VerticalLayoutGroup>();
-            bvlg.spacing = 10f;
-            bvlg.childControlWidth = true;
-            bvlg.childControlHeight = true;
-            bvlg.childForceExpandHeight = false;
-            LayoutElement ble = bodyGo.AddComponent<LayoutElement>();
-            ble.flexibleHeight = 1f;
-            _genericBodyContainer = bodyGo.transform;
+            _storyWhyButton = UiTheme.CreateButton(card, "BtnWhy", "Vì sao sự kiện này xuất hiện? (Butterfly Effect)", UiTheme.AccentBlue, Color.white, 20f, delegate
+            {
+                _storyCausalText.gameObject.SetActive(!_storyCausalText.gameObject.activeSelf);
+            });
+            _storyCausalText = UiTheme.CreateText(card, "CausalInfo", "", 20f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            _storyCausalText.gameObject.SetActive(false);
+
+            _storyChoicesContainer = UiTheme.CreateScrollList(card, "ChoicesScroll", 12f);
+            _storyModal.SetActive(false);
+        }
+
+        private void BuildGenericModal()
+        {
+            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "GenericModal", UiTheme.ModalBackdrop, false);
+            UiTheme.StretchFull(overlay);
+            _genericModal = overlay.gameObject;
+
+            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg, true);
+            card.anchorMin = new Vector2(0.10f, 0.08f);
+            card.anchorMax = new Vector2(0.90f, 0.92f);
+            card.offsetMin = Vector2.zero;
+            card.offsetMax = Vector2.zero;
+
+            VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(32, 32, 24, 24);
+            vlg.spacing = 14f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandHeight = false;
+
+            _genericTitle = UiTheme.CreateText(card, "Title", "", 30f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            _genericBodyContainer = UiTheme.CreateScrollList(card, "ModalScroll", 10f);
 
             UiTheme.CreateButton(card, "BtnClose", "Đóng", UiTheme.SoftBorder, UiTheme.InkText, 24f, delegate
             {
@@ -717,13 +829,13 @@ namespace Life.UnityClient.UI
 
         private void BuildErrorModal()
         {
-            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "ErrorDialog", UiTheme.ModalBackdrop);
+            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "ErrorDialog", UiTheme.ModalBackdrop, false);
             UiTheme.StretchFull(overlay);
             _errorModal = overlay.gameObject;
 
-            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg);
-            card.anchorMin = new Vector2(0.28f, 0.32f);
-            card.anchorMax = new Vector2(0.72f, 0.68f);
+            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg, true);
+            card.anchorMin = new Vector2(0.26f, 0.30f);
+            card.anchorMax = new Vector2(0.74f, 0.70f);
             card.offsetMin = Vector2.zero;
             card.offsetMax = Vector2.zero;
 
@@ -734,7 +846,7 @@ namespace Life.UnityClient.UI
             vlg.childControlHeight = true;
 
             UiTheme.CreateText(card, "Title", "Thông báo", 30f, UiTheme.ErrorRed, TextAlignmentOptions.Left);
-            _errorBody = UiTheme.CreateText(card, "Body", "", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _errorBody = UiTheme.CreateText(card, "Body", "", 23f, UiTheme.InkText, TextAlignmentOptions.Left);
             UiTheme.CreateButton(card, "BtnOk", "Đã hiểu", UiTheme.PrimaryGreen, Color.white, 24f, delegate
             {
                 _errorModal.SetActive(false);
@@ -744,9 +856,9 @@ namespace Life.UnityClient.UI
 
         private void BuildBusyOverlay()
         {
-            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "BusyOverlay", new Color(0f, 0f, 0f, 0.35f));
+            RectTransform overlay = UiTheme.CreatePanel(_safeRoot, "BusyOverlay", new Color(0f, 0f, 0f, 0.35f), false);
             UiTheme.StretchFull(overlay);
-            UiTheme.CreateText(overlay, "BusyLabel", "Đang lưu tiến trình...", 30f, Color.white, TextAlignmentOptions.Center);
+            UiTheme.CreateText(overlay, "BusyLabel", "Đang lưu tiến trình...", 28f, Color.white, TextAlignmentOptions.Center);
             _busyOverlay = overlay.gameObject;
             _busyOverlay.SetActive(false);
         }

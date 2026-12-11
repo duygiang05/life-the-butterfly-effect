@@ -46,7 +46,7 @@ namespace Life.UnityClient.UI
                 scaler.matchWidthOrHeight = 0.5f;
             }
 
-            RectTransform bg = UiTheme.CreatePanel(canvas.transform, "Backdrop", UiTheme.CreamBg);
+            RectTransform bg = UiTheme.CreatePanel(canvas.transform, "Backdrop", UiTheme.CreamBg, false);
             UiTheme.StretchFull(bg);
 
             GameObject safeGo = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
@@ -73,7 +73,7 @@ namespace Life.UnityClient.UI
             UiTheme.CreateText(titleCard, "Tagline",
                 "Mô phỏng một đời người trong khu phố 2D Isometric ấm áp.\nMỗi lựa chọn nhỏ hôm nay có thể mở ra một cánh cửa bất ngờ nhiều năm sau.",
                 26f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản M1 v0.1.0", 22f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản M2 v0.3.0 (70 sự kiện • 10 NPC)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
 
             // Action menu (right)
             RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);
@@ -257,36 +257,26 @@ namespace Life.UnityClient.UI
 
         private RectTransform CreateModalShell(string name, string title, out Transform bodyContainer)
         {
-            RectTransform overlay = UiTheme.CreatePanel(_root, name, UiTheme.ModalBackdrop);
+            RectTransform overlay = UiTheme.CreatePanel(_root, name, UiTheme.ModalBackdrop, false);
             UiTheme.StretchFull(overlay);
 
-            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg);
-            card.anchorMin = new Vector2(0.18f, 0.14f);
-            card.anchorMax = new Vector2(0.82f, 0.86f);
+            RectTransform card = UiTheme.CreatePanel(overlay, "Card", UiTheme.PanelBg, true);
+            card.anchorMin = new Vector2(0.16f, 0.12f);
+            card.anchorMax = new Vector2(0.84f, 0.88f);
             card.offsetMin = Vector2.zero;
             card.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(32, 32, 28, 28);
-            vlg.spacing = 16f;
+            vlg.padding = new RectOffset(32, 32, 26, 26);
+            vlg.spacing = 14f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandHeight = false;
 
-            UiTheme.CreateText(card, "Title", title, 34f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            UiTheme.CreateText(card, "Title", title, 32f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            bodyContainer = UiTheme.CreateScrollList(card, "BodyScroll", 12f);
 
-            GameObject bodyGo = new GameObject("Body", typeof(RectTransform));
-            bodyGo.transform.SetParent(card, false);
-            VerticalLayoutGroup bvlg = bodyGo.AddComponent<VerticalLayoutGroup>();
-            bvlg.spacing = 12f;
-            bvlg.childControlWidth = true;
-            bvlg.childControlHeight = true;
-            bvlg.childForceExpandHeight = false;
-            LayoutElement ble = bodyGo.AddComponent<LayoutElement>();
-            ble.flexibleHeight = 1f;
-            bodyContainer = bodyGo.transform;
-
-            UiTheme.CreateButton(card, "BtnClose", "Đóng", UiTheme.SoftBorder, UiTheme.InkText, 26f, delegate
+            UiTheme.CreateButton(card, "BtnClose", "Đóng", UiTheme.SoftBorder, UiTheme.InkText, 24f, delegate
             {
                 overlay.gameObject.SetActive(false);
             });

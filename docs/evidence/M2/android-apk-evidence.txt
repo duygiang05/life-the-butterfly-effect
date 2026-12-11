@@ -1,0 +1,16 @@
+=== LIFE M2 (v0.3.0) Android APK & Device Upgrade QA Evidence ===
+Artifact: Builds/Android/LIFE-Android-debug.apk
+Unity Version: 6000.0.85f2 (b028303d8e7d)
+Application ID: com.lifestudio.butterflyeffect
+Version: 0.3.0 (versionCode 2)
+Size: 42,648,498 bytes (40.67 MB)
+SHA256: 106da608f2155c803d7d51d06fa81b1ad701d3da2f6b47be61e252c95f3c6d78
+
+=== Real Device In-Place Upgrade Verification ===
+Device Model: ZTE Blade V50 Design (ZTE 8050)
+Android OS: Android 13 (Build TP1A.220624.014)
+Upgrade Path: v0.1.0 (versionCode 1) -> v0.3.0 (versionCode 2) via adb install -r
+Install Result: Performing Streamed Install -> Success
+Save Persistence Proof: Existing player save ("Minh An • 8 tuổi • Q1/2032 • 1,000,000 ₫") preserved cleanly across upgrade!
+UI Visual Proof: docs/evidence/M2/device-m2-mainmenu.png (9-slice rounded cards, pill buttons, Vietnamese Inter SDF font, 0 exceptions)
+Test Suites: Standalone Pure C# Domain 16/16 PASS | Unity EditMode 4/4 PASS | Unity PlayMode 2/2 PASS

@@ -4,6 +4,7 @@ using Life.Domain.Commands;
 using Life.Domain.Model;
 using Life.Domain.World;
 using Life.UnityClient.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,14 +15,130 @@ namespace Life.UnityClient.World
         public string NpcId;
         public string NpcName;
         public string LocationId;
+        public GridCoord AnchorGrid;
         public GridCoord GridPos;
         public SpriteRenderer BodyRenderer;
         public SortingGroup SortGroup;
+        public CharacterSpriteAnimator Animator;
+
+        private WorldMapController _map;
+        private GridCoord _stepTarget;
+        private Vector3 _stepStart;
+        private Vector3 _stepEnd;
+        private bool _isWalking;
+        private float _stepT;
+        private float _idleWait;
+        private int _patrolCursor;
+        private Vector2 _lastDir = new Vector2(1f, -0.5f);
+
+        private static readonly GridCoord[] PatrolOffsets = new GridCoord[]
+        {
+            new GridCoord(0, 0), new GridCoord(1, 0), new GridCoord(1, 1), new GridCoord(0, 1), new GridCoord(-1, 0)
+        };
+
+        public void InitializeVisuals(WorldMapController map, GridCoord anchor, string sheetName)
+        {
+            _map = map;
+            AnchorGrid = anchor;
+            GridPos = anchor;
+            _stepTarget = anchor;
+            _isWalking = false;
+            _idleWait = 1.4f + (Mathf.Abs(NpcId != null ? NpcId.Length : 1) % 4) * 0.7f;
+            transform.position = IsometricCoordinateHelper.GridToWorld(anchor);
+
+            if (Animator == null) Animator = GetComponent<CharacterSpriteAnimator>() ?? gameObject.AddComponent<CharacterSpriteAnimator>();
+            Animator.Configure(BodyRenderer, sheetName);
+            EnsureNameplate();
+            UpdateSort();
+        }
+
+        private void EnsureNameplate()
+        {
+            if (transform.Find("Nameplate") != null) return;
+            GameObject labelGo = new GameObject("Nameplate");
+            labelGo.transform.SetParent(transform, false);
+            labelGo.transform.localPosition = new Vector3(0f, 1.48f, 0f);
+            TextMeshPro tmp = labelGo.AddComponent<TextMeshPro>();
+            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/LifeVietnameseFont");
+            if (font != null) tmp.font = font;
+            tmp.text = NpcName;
+            tmp.fontSize = 2.6f;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(0.15f, 0.20f, 0.27f, 0.95f);
+            tmp.outlineWidth = 0.18f;
+            tmp.outlineColor = new Color(0.98f, 0.96f, 0.92f, 0.95f);
+            MeshRenderer mr = labelGo.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sortingOrder = 1000;
+        }
+
+        private void Update()
+        {
+            if (_map == null || _map.LogicalMap == null) return;
+            bool reduced = Bootstrapper.Instance != null && Bootstrapper.Instance.Settings != null && Bootstrapper.Instance.Settings.ReducedMotion;
+            if (reduced)
+            {
+                if (Animator != null) Animator.SetMotion(false, _lastDir);
+                return;
+            }
+
+            if (_isWalking)
+            {
+                _stepT += Time.deltaTime * 1.85f;
+                if (_stepT >= 1f)
+                {
+                    transform.position = _stepEnd;
+                    GridPos = _stepTarget;
+                    _isWalking = false;
+                    _stepT = 0f;
+                    _idleWait = 2.6f + (_patrolCursor % 3) * 0.9f;
+                }
+                else
+                {
+                    transform.position = Vector3.Lerp(_stepStart, _stepEnd, _stepT);
+                }
+                UpdateSort();
+            }
+            else
+            {
+                _idleWait -= Time.deltaTime;
+                if (_idleWait <= 0f)
+                {
+                    _patrolCursor = (_patrolCursor + 1) % PatrolOffsets.Length;
+                    GridCoord candidate = new GridCoord(
+                        AnchorGrid.X + PatrolOffsets[_patrolCursor].X,
+                        AnchorGrid.Y + PatrolOffsets[_patrolCursor].Y);
+
+                    if (candidate != GridPos && _map.LogicalMap.IsWalkable(candidate) && candidate.ManhattanDistance(GridPos) == 1)
+                    {
+                        _stepTarget = candidate;
+                        _stepStart = IsometricCoordinateHelper.GridToWorld(GridPos);
+                        _stepEnd = IsometricCoordinateHelper.GridToWorld(candidate);
+                        Vector3 d = _stepEnd - _stepStart;
+                        _lastDir = new Vector2(d.x, d.y);
+                        _stepT = 0f;
+                        _isWalking = true;
+                    }
+                    else
+                    {
+                        _idleWait = 1.8f;
+                    }
+                }
+            }
+
+            if (Animator != null) Animator.SetMotion(_isWalking, _lastDir);
+        }
+
+        private void UpdateSort()
+        {
+            int order = IsometricCoordinateHelper.ComputeSortingOrder(transform.position, 500);
+            if (SortGroup != null) SortGroup.sortingOrder = order;
+            else if (BodyRenderer != null) BodyRenderer.sortingOrder = order;
+        }
     }
 
     /// <summary>
-    /// Renders active Living NPCs in the scene from authoritative GameSnapshot.
-    /// Does NOT run quarter AI in Update (GDD Section 8.2 / 11).
+    /// Renders active Living NPCs in the scene with animated 4-directional strolls & nameplates.
+    /// Does NOT run quarter domain AI in Update (GDD Section 8.2 / 11).
     /// </summary>
     public sealed class NpcWorldPresenter : MonoBehaviour
     {
@@ -29,6 +146,7 @@ namespace Life.UnityClient.World
         [SerializeField] private GameObject _npcPrefab;
 
         private readonly Dictionary<string, NpcWorldActor> _spawned = new Dictionary<string, NpcWorldActor>(StringComparer.Ordinal);
+        private static readonly string[] NpcSheets = new string[] { "char_npc_nam_sheet", "char_npc_linh_sheet", "char_npc_colan_sheet" };
 
         private void OnEnable()
         {
@@ -67,11 +185,9 @@ namespace Life.UnityClient.World
             for (int i = 0; i < npcs.Count; i++)
             {
                 NpcState npc = npcs[i];
-                bool visibleHere = !isHome && npc.IsActive;
-                if (isHome)
-                {
-                    visibleHere = string.Equals(npc.CurrentLocationId, "home", StringComparison.Ordinal);
-                }
+                bool isHomeNpc = string.Equals(npc.CurrentLocationId, "home", StringComparison.Ordinal) ||
+                                 string.Equals(npc.Role, "family", StringComparison.Ordinal);
+                bool visibleHere = isHome ? (npc.IsActive && isHomeNpc) : (npc.IsActive && !isHomeNpc);
 
                 NpcWorldActor actor;
                 if (!_spawned.TryGetValue(npc.Id, out actor) || actor == null)
@@ -84,13 +200,9 @@ namespace Life.UnityClient.World
                 if (visibleHere)
                 {
                     GridCoord target = ResolveNpcGridSpot(npc, i);
-                    actor.GridPos = target;
                     actor.LocationId = npc.CurrentLocationId;
-                    Vector3 worldPos = IsometricCoordinateHelper.GridToWorld(target);
-                    actor.transform.position = worldPos;
-                    int order = IsometricCoordinateHelper.ComputeSortingOrder(worldPos, 500);
-                    if (actor.SortGroup != null) actor.SortGroup.sortingOrder = order;
-                    else if (actor.BodyRenderer != null) actor.BodyRenderer.sortingOrder = order;
+                    string sheet = ResolveNpcSheet(npc, i);
+                    actor.InitializeVisuals(_worldMap, target, sheet);
                 }
             }
         }
@@ -127,9 +239,8 @@ namespace Life.UnityClient.World
             {
                 go = new GameObject("NPC_" + npc.Id);
                 go.transform.SetParent(transform, false);
-                GameObject vis = new GameObject("Sprite");
+                GameObject vis = new GameObject("Visual");
                 vis.transform.SetParent(go.transform, false);
-                vis.transform.localPosition = new Vector3(0f, 0.35f, 0f);
                 vis.AddComponent<SpriteRenderer>();
                 go.AddComponent<SortingGroup>();
             }
@@ -139,33 +250,42 @@ namespace Life.UnityClient.World
             actor.NpcName = npc.Name;
             actor.BodyRenderer = go.GetComponentInChildren<SpriteRenderer>();
             actor.SortGroup = go.GetComponent<SortingGroup>();
-
-            // Tint slightly by NPC role if sharing prototype sprite
-            if (actor.BodyRenderer != null)
-            {
-                if (npc.Id == "npc_nam") actor.BodyRenderer.color = new Color(0.86f, 0.94f, 1.0f, 1f);
-                else if (npc.Id == "npc_linh") actor.BodyRenderer.color = new Color(1.0f, 0.93f, 0.85f, 1f);
-                else actor.BodyRenderer.color = new Color(0.92f, 1.0f, 0.92f, 1f);
-            }
             return actor;
+        }
+
+        private static string ResolveNpcSheet(NpcState npc, int idx)
+        {
+            if (npc.Id == "npc_nam" || npc.Id == "npc_khanh" || npc.Id == "npc_anh_minh") return "char_npc_nam_sheet";
+            if (npc.Id == "npc_linh" || npc.Id == "npc_thao" || npc.Id == "npc_chi_mai") return "char_npc_linh_sheet";
+            if (npc.Id == "npc_colan" || npc.Id == "npc_me_hanh" || npc.Id == "npc_thay_hung" || npc.Id == "npc_chu_tung") return "char_npc_colan_sheet";
+            return NpcSheets[idx % NpcSheets.Length];
         }
 
         private GridCoord ResolveNpcGridSpot(NpcState npc, int index)
         {
             if (string.Equals(_worldMap.MapId, "home", StringComparison.Ordinal))
             {
-                return new GridCoord(5 + (index % 3), 5);
+                GridCoord[] homeSpots = new GridCoord[] { new GridCoord(5, 5), new GridCoord(7, 6), new GridCoord(4, 6) };
+                return homeSpots[index % homeSpots.Length];
             }
 
+            GridCoord spot;
             switch (npc.CurrentLocationId)
             {
-                case "school": return new GridCoord(30, 21 + (index % 2));
-                case "library": return new GridCoord(25 + (index % 2), 30);
-                case "park": return new GridCoord(15 + (index % 2), 32);
-                case "shop": return new GridCoord(14, 9);
-                case "workplace": return new GridCoord(26, 9);
-                default: return new GridCoord(19 + (index % 3), 20);
+                case "school": spot = new GridCoord(30, 20 + (index % 3)); break;
+                case "library": spot = new GridCoord(25 + (index % 3), 30); break;
+                case "park": spot = new GridCoord(15 + (index % 3), 31); break;
+                case "shop": spot = new GridCoord(13 + (index % 3), 9); break;
+                case "workplace": spot = new GridCoord(25 + (index % 3), 9); break;
+                default: spot = new GridCoord(18 + (index % 5), 19 + (index % 3)); break;
             }
+
+            if (!_worldMap.LogicalMap.IsWalkable(spot))
+            {
+                GridCoord? nearest = AStarPathfinder.FindNearestWalkable(_worldMap.LogicalMap, spot, 4);
+                if (nearest.HasValue) return nearest.Value;
+            }
+            return spot;
         }
     }
 }

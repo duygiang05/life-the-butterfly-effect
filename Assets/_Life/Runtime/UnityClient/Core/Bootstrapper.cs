@@ -304,6 +304,66 @@ namespace Life.UnityClient.Core
             return DispatchCommandAsync(cmd);
         }
 
+        public Task<CommandResult> ChooseEducationAsync(string educationId)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return Task.FromResult(CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0));
+            }
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "edu-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.ChooseEducation,
+                Payload = new Dictionary<string, string> { { "educationId", educationId } }
+            };
+            return DispatchCommandAsync(cmd);
+        }
+
+        public Task<CommandResult> ApplyForJobAsync(string careerId)
+        {
+            if (CurrentSnapshot == null || CurrentSnapshot.State == null)
+            {
+                return Task.FromResult(CommandResult.Fail(string.Empty, ErrorCodes.NotFound, "Chưa tải cuộc đời.", false, 0));
+            }
+            GameCommand cmd = new GameCommand
+            {
+                CommandId = "job-" + Guid.NewGuid().ToString("N"),
+                SaveId = CurrentSnapshot.State.SaveId,
+                ExpectedRevision = CurrentSnapshot.State.Revision,
+                Type = CommandTypes.ApplyForJob,
+                Payload = new Dictionary<string, string> { { "careerId", careerId } }
+            };
+            return DispatchCommandAsync(cmd);
+        }
+
+        /// <summary>
+        /// Advances up to maxQuarters (max 4 = 1 year) using the normal AdvanceQuarter command,
+        /// stopping immediately if a pending event choice, life summary, or error occurs (GDD Section 2.1 & 15).
+        /// </summary>
+        public async Task<int> FastForwardQuartersAsync(int maxQuarters)
+        {
+            int count = Mathf.Clamp(maxQuarters, 1, 4);
+            int advanced = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (CurrentSnapshot == null || CurrentSnapshot.State == null) break;
+                if (CurrentSnapshot.State.IsLifeCompleted) break;
+                if (CurrentSnapshot.State.GetPendingOccurrence() != null) break;
+
+                CommandResult res = await AdvanceQuarterAsync();
+                if (!res.Success) break;
+                advanced++;
+
+                if (CurrentSnapshot.State.IsLifeCompleted || CurrentSnapshot.State.GetPendingOccurrence() != null)
+                {
+                    break;
+                }
+            }
+            return advanced;
+        }
+
         public async Task SavePresentationAsync(string locationId, string spawnId, int gridX, int gridY)
         {
             if (!IsInitialized || Gateway == null || CurrentSnapshot == null || CurrentSnapshot.State == null) return;

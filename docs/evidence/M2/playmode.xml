@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0,7565615">
+  <test-suite type="TestSuite" id="1011" name="LIFE - The Butterfly Effect" fullname="LIFE - The Butterfly Effect" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.756562" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1004" name="Life.Tests.PlayMode.dll" fullname="D:/game 2d/Library/ScriptAssemblies/Life.Tests.PlayMode.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.748678" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="12712" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1005" name="Life" fullname="Life" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.748135" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1006" name="Tests" fullname="Life.Tests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.747690" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1007" name="PlayMode" fullname="Life.Tests.PlayMode" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.747529" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="LifeSlicePlayModeTests" fullname="Life.Tests.PlayMode.LifeSlicePlayModeTests" classname="Life.Tests.PlayMode.LifeSlicePlayModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.746470" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1003" name="Bootstrapper_SaveAndReloadMidEvent_PreservesState" fullname="Life.Tests.PlayMode.LifeSlicePlayModeTests.Bootstrapper_SaveAndReloadMidEvent_PreservesState" methodname="Bootstrapper_SaveAndReloadMidEvent_PreservesState" classname="Life.Tests.PlayMode.LifeSlicePlayModeTests" runstate="Runnable" seed="329727058" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:24Z" duration="0.132077" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[LIFE] Bootstrapper initialized. Catalog=0.3.0-m2 SaveRoot=C:/Users/PC/AppData/LocalLow/LIFE Studio/LIFE - The Butterfly Effect\life_saves
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+              </test-case>
+              <test-case id="1002" name="GridMovement_DoesNotAlterLifeTick_AndRespectsObstacles" fullname="Life.Tests.PlayMode.LifeSlicePlayModeTests.GridMovement_DoesNotAlterLifeTick_AndRespectsObstacles" methodname="GridMovement_DoesNotAlterLifeTick_AndRespectsObstacles" classname="Life.Tests.PlayMode.LifeSlicePlayModeTests" runstate="Runnable" seed="1517238914" result="Passed" start-time="2026-12-11 19:47:24Z" end-time="2026-12-11 19:47:25Z" duration="0.602662" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/PC/AppData/LocalLow/LIFE Studio/LIFE - The Butterfly Effect\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

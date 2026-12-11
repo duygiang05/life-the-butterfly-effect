@@ -10,15 +10,17 @@ using UnityEngine.Rendering;
 namespace Life.UnityClient.World
 {
     /// <summary>
-    /// Isometric grid motor using Unity Input System (WASD + tap-to-move) and VirtualJoystick.
+    /// Silky-smooth Isometric grid motor with 4-directional walking animation, tap-to-move destination ring,
+    /// carry-over step interpolation (no pause between tiles), A* obstacle avoidance, and virtual joystick.
     /// Runs strictly on visualTime (Time.deltaTime) — NEVER alters lifeTick, age, or money.
     /// </summary>
     public sealed class GridMovementController : MonoBehaviour
     {
         [SerializeField] private WorldMapController _worldMap;
-        [SerializeField] private float _moveCellsPerSecond = 4.2f;
+        [SerializeField] private float _moveCellsPerSecond = 4.4f;
         [SerializeField] private SpriteRenderer _spriteRenderer;
         [SerializeField] private SortingGroup _sortingGroup;
+        [SerializeField] private CharacterSpriteAnimator _animator;
 
         private VirtualJoystick _joystick;
         private GridCoord _currentGrid;
@@ -29,8 +31,10 @@ namespace Life.UnityClient.World
         private Vector3 _stepEndWorld;
         private readonly Queue<GridCoord> _pathQueue = new Queue<GridCoord>();
         private bool _inputBlockedByModal;
-        private float _bobTimer;
-        private Vector3 _spriteBaseLocalPos;
+
+        private GameObject _targetRingGo;
+        private SpriteRenderer _targetRingSr;
+        private Vector2 _lastMoveWorldDir = new Vector2(1f, -0.5f);
 
         public GridCoord CurrentGrid { get { return _currentGrid; } }
         public bool IsMoving { get { return _isStepping || _pathQueue.Count > 0; } }
@@ -47,6 +51,7 @@ namespace Life.UnityClient.World
             if (blocked)
             {
                 _pathQueue.Clear();
+                HideTargetRing();
             }
         }
 
@@ -56,9 +61,34 @@ namespace Life.UnityClient.World
             if (_joystick == null) _joystick = FindFirstObjectByType<VirtualJoystick>();
             if (_spriteRenderer == null) _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             if (_sortingGroup == null) _sortingGroup = GetComponent<SortingGroup>();
-            if (_spriteRenderer != null) _spriteBaseLocalPos = _spriteRenderer.transform.localPosition;
+            if (_animator == null) _animator = GetComponent<CharacterSpriteAnimator>() ?? gameObject.AddComponent<CharacterSpriteAnimator>();
+            _animator.Configure(_spriteRenderer, "char_player_sheet");
 
+            CreateTargetRing();
             PlaceAtInitialSpawn();
+        }
+
+        private void CreateTargetRing()
+        {
+            Sprite ringSprite = Resources.Load<Sprite>("UI/fx_target_ring");
+            if (ringSprite == null) return;
+            _targetRingGo = new GameObject("TapTargetRing");
+            _targetRingSr = _targetRingGo.AddComponent<SpriteRenderer>();
+            _targetRingSr.sprite = ringSprite;
+            _targetRingSr.sortingOrder = -400;
+            _targetRingGo.SetActive(false);
+        }
+
+        private void ShowTargetRing(GridCoord coord)
+        {
+            if (_targetRingGo == null) return;
+            _targetRingGo.transform.position = IsometricCoordinateHelper.GridToWorld(coord);
+            _targetRingGo.SetActive(true);
+        }
+
+        private void HideTargetRing()
+        {
+            if (_targetRingGo != null) _targetRingGo.SetActive(false);
         }
 
         public void PlaceAtInitialSpawn()
@@ -91,6 +121,7 @@ namespace Life.UnityClient.World
             _isStepping = false;
             _stepProgress = 0f;
             _pathQueue.Clear();
+            HideTargetRing();
             transform.position = IsometricCoordinateHelper.GridToWorld(coord);
             UpdateDepthSorting();
         }
@@ -105,6 +136,14 @@ namespace Life.UnityClient.World
             {
                 _pathQueue.Enqueue(path[i]);
             }
+            if (path.Count > 1)
+            {
+                ShowTargetRing(path[path.Count - 1]);
+            }
+            else
+            {
+                HideTargetRing();
+            }
             return path.Count > 0;
         }
 
@@ -112,17 +151,18 @@ namespace Life.UnityClient.World
         {
             if (_worldMap == null || _worldMap.LogicalMap == null) return;
 
+            Vector2 moveInput = Vector2.zero;
             if (!_inputBlockedByModal)
             {
                 HandleTapToMoveInput();
-                Vector2 moveInput = ReadDirectionalInput();
-                if (moveInput.sqrMagnitude > 0.12f)
+                moveInput = ReadDirectionalInput();
+                if (moveInput.sqrMagnitude > 0.10f)
                 {
-                    // Manual directional input cancels active A* path (GDD 8.2)
                     _pathQueue.Clear();
+                    HideTargetRing();
                     if (!_isStepping)
                     {
-                        TryStepByVector(moveInput);
+                        TryStepByVector(moveInput, 0f);
                     }
                 }
             }
@@ -132,33 +172,67 @@ namespace Life.UnityClient.World
                 _stepProgress += Time.deltaTime * _moveCellsPerSecond;
                 if (_stepProgress >= 1f)
                 {
+                    float carryOver = _stepProgress - 1f;
                     transform.position = _stepEndWorld;
                     _currentGrid = _targetGrid;
                     _isStepping = false;
                     _stepProgress = 0f;
                     NotifyPresentationPosition();
+
+                    // Seamless continuation into next waypoint or held joystick direction (eliminates step-stop hitch!)
+                    if (_pathQueue.Count > 0)
+                    {
+                        GridCoord next = _pathQueue.Dequeue();
+                        if (_worldMap.LogicalMap.IsWalkable(next))
+                        {
+                            BeginStep(next, Mathf.Clamp01(carryOver));
+                        }
+                        else
+                        {
+                            _pathQueue.Clear();
+                            HideTargetRing();
+                        }
+                    }
+                    else if (!_inputBlockedByModal && moveInput.sqrMagnitude > 0.10f)
+                    {
+                        TryStepByVector(moveInput, Mathf.Clamp01(carryOver));
+                    }
+                    else
+                    {
+                        HideTargetRing();
+                    }
                 }
                 else
                 {
                     transform.position = Vector3.Lerp(_stepStartWorld, _stepEndWorld, _stepProgress);
                 }
             }
-
-            if (!_isStepping && _pathQueue.Count > 0)
+            else if (_pathQueue.Count > 0)
             {
                 GridCoord next = _pathQueue.Dequeue();
                 if (_worldMap.LogicalMap.IsWalkable(next))
                 {
-                    BeginStep(next);
+                    BeginStep(next, 0f);
                 }
                 else
                 {
                     _pathQueue.Clear();
+                    HideTargetRing();
                 }
             }
 
+            // Pulse destination ring while walking
+            if (_targetRingGo != null && _targetRingGo.activeSelf)
+            {
+                float pulse = 0.92f + Mathf.Sin(Time.time * 6f) * 0.10f;
+                _targetRingGo.transform.localScale = Vector3.one * pulse;
+            }
+
+            if (_animator != null)
+            {
+                _animator.SetMotion(IsMoving, _lastMoveWorldDir);
+            }
             UpdateDepthSorting();
-            UpdateCozyBob();
         }
 
         private Vector2 ReadDirectionalInput()
@@ -218,45 +292,45 @@ namespace Life.UnityClient.World
             }
         }
 
-        private void TryStepByVector(Vector2 screenDir)
+        private void TryStepByVector(Vector2 screenDir, float initialProgress)
         {
-            // Map screen direction to isometric 4-way cardinal grid step
-            // Screen +X/+Y -> +X grid; Screen -X/+Y -> +Y grid; Screen -X/-Y -> -X grid; Screen +X/-Y -> -Y grid
             float isoX = screenDir.x + screenDir.y;
             float isoY = screenDir.y - screenDir.x;
 
-            GridCoord candidate;
+            GridCoord primary;
+            GridCoord secondary;
             if (Mathf.Abs(isoX) >= Mathf.Abs(isoY))
             {
-                candidate = new GridCoord(_currentGrid.X + (isoX >= 0f ? 1 : -1), _currentGrid.Y);
+                primary = new GridCoord(_currentGrid.X + (isoX >= 0f ? 1 : -1), _currentGrid.Y);
+                secondary = new GridCoord(_currentGrid.X, _currentGrid.Y + (isoY >= 0f ? 1 : -1));
             }
             else
             {
-                candidate = new GridCoord(_currentGrid.X, _currentGrid.Y + (isoY >= 0f ? 1 : -1));
+                primary = new GridCoord(_currentGrid.X, _currentGrid.Y + (isoY >= 0f ? 1 : -1));
+                secondary = new GridCoord(_currentGrid.X + (isoX >= 0f ? 1 : -1), _currentGrid.Y);
             }
 
-            if (_worldMap.LogicalMap.IsWalkable(candidate))
+            // Corner slide helper: if primary tile is blocked, smoothly slide along secondary axis when angled!
+            if (_worldMap.LogicalMap.IsWalkable(primary))
             {
-                BeginStep(candidate);
+                BeginStep(primary, initialProgress);
+            }
+            else if (Mathf.Abs(isoX) > 0.25f && Mathf.Abs(isoY) > 0.25f && _worldMap.LogicalMap.IsWalkable(secondary))
+            {
+                BeginStep(secondary, initialProgress);
             }
         }
 
-        private void BeginStep(GridCoord next)
+        private void BeginStep(GridCoord next, float initialProgress)
         {
             _targetGrid = next;
             _isStepping = true;
-            _stepProgress = 0f;
-            _stepStartWorld = transform.position;
+            _stepProgress = initialProgress;
+            _stepStartWorld = IsometricCoordinateHelper.GridToWorld(_currentGrid);
             _stepEndWorld = IsometricCoordinateHelper.GridToWorld(next);
-
-            if (_spriteRenderer != null)
-            {
-                float dx = _stepEndWorld.x - _stepStartWorld.x;
-                if (Mathf.Abs(dx) > 0.01f)
-                {
-                    _spriteRenderer.flipX = dx < 0f;
-                }
-            }
+            Vector3 delta = _stepEndWorld - _stepStartWorld;
+            _lastMoveWorldDir = new Vector2(delta.x, delta.y);
+            transform.position = Vector3.Lerp(_stepStartWorld, _stepEndWorld, _stepProgress);
         }
 
         private void UpdateDepthSorting()
@@ -264,23 +338,6 @@ namespace Life.UnityClient.World
             int order = IsometricCoordinateHelper.ComputeSortingOrder(transform.position, 500);
             if (_sortingGroup != null) _sortingGroup.sortingOrder = order;
             else if (_spriteRenderer != null) _spriteRenderer.sortingOrder = order;
-        }
-
-        private void UpdateCozyBob()
-        {
-            if (_spriteRenderer == null) return;
-            bool reduced = Bootstrapper.Instance != null && Bootstrapper.Instance.Settings != null && Bootstrapper.Instance.Settings.ReducedMotion;
-            if (IsMoving && !reduced)
-            {
-                _bobTimer += Time.deltaTime * 11f;
-                float bob = Mathf.Abs(Mathf.Sin(_bobTimer)) * 0.06f;
-                _spriteRenderer.transform.localPosition = _spriteBaseLocalPos + new Vector3(0f, bob, 0f);
-            }
-            else
-            {
-                _bobTimer = 0f;
-                _spriteRenderer.transform.localPosition = _spriteBaseLocalPos;
-            }
         }
 
         private void NotifyPresentationPosition()

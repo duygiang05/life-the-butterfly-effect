@@ -59,9 +59,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _worldMap: {fileID: 0}
-  _moveCellsPerSecond: 4.2
+  _moveCellsPerSecond: 4.4
   _spriteRenderer: {fileID: 0}
   _sortingGroup: {fileID: 0}
+  _animator: {fileID: 0}
 --- !u!1 &8023790468267716209
 GameObject:
   m_ObjectHideFlags: 0

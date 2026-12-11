@@ -59,7 +59,7 @@ namespace Life.UnityClient.UI
                 scaler.matchWidthOrHeight = 0.5f;
             }
 
-            RectTransform bg = UiTheme.CreatePanel(canvas.transform, "Backdrop", UiTheme.CreamBg);
+            RectTransform bg = UiTheme.CreatePanel(canvas.transform, "Backdrop", UiTheme.CreamBg, false);
             UiTheme.StretchFull(bg);
 
             GameObject safeGo = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
