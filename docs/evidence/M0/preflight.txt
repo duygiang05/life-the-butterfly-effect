@@ -1,14 +1,14 @@
-﻿=== LIFE Preflight Report (2026-12-12 00:31:49 +07:00) ===
+﻿=== LIFE Preflight Report (2026-12-12 00:32:43 +07:00) ===
 Project Root: D:\game 2d
 OS: Microsoft Windows NT 10.0.26300.0
 
 [Disk Space]
-  C: Free=9.2 GB, Used=251.71 GB
+  C: Free=9.18 GB, Used=251.73 GB
   D: Free=118.21 GB, Used=77.1 GB
 
 [Git]
   Version: git version 2.50.0.windows.1
-  Branch: HEAD fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree. Use '--' to separate paths from revisions, like this: 'git <command> [<revision>...] -- [<file>...]' | Commit: fatal: Needed a single revision
+  Branch: main | Commit: 6aed776
 
 [ProjectVersion]
   m_EditorVersion: 6000.0.48f1
