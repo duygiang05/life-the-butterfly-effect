@@ -83,6 +83,10 @@ namespace Life.UnityClient.UI
                 Bootstrapper.Instance.CommandBusyChanged += OnBusyChanged;
                 Bootstrapper.Instance.ErrorOccurred += OnErrorOccurred;
                 Bootstrapper.Instance.ToastMessage += OnToastMessage;
+                if (Bootstrapper.Instance.Updater != null)
+                {
+                    Bootstrapper.Instance.Updater.UpdateAvailable += OnInGameUpdateAvailable;
+                }
 
                 if (Bootstrapper.Instance.CurrentSnapshot != null)
                 {
@@ -99,6 +103,10 @@ namespace Life.UnityClient.UI
                 Bootstrapper.Instance.CommandBusyChanged -= OnBusyChanged;
                 Bootstrapper.Instance.ErrorOccurred -= OnErrorOccurred;
                 Bootstrapper.Instance.ToastMessage -= OnToastMessage;
+                if (Bootstrapper.Instance.Updater != null)
+                {
+                    Bootstrapper.Instance.Updater.UpdateAvailable -= OnInGameUpdateAvailable;
+                }
             }
         }
 
@@ -229,6 +237,14 @@ namespace Life.UnityClient.UI
                 _toastText.text = msg;
                 _toastBanner.SetActive(true);
                 _toastHideTime = Time.unscaledTime + 3.6f;
+            }
+        }
+
+        private void OnInGameUpdateAvailable(AppReleaseInfo info)
+        {
+            if (info != null)
+            {
+                OnToastMessage("Đã có bản cập nhật mới v" + info.VersionString + "! Quay về Menu để cập nhật trực tiếp.");
             }
         }
 

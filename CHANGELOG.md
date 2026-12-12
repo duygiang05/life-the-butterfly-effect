@@ -1,5 +1,15 @@
 # Changelog — LIFE: The Butterfly Effect
 
+## [1.0.1] - 2026-12-12
+### Added (In-App Direct OTA Updater & ZTE 8050 Device Verification)
+- **In-App OTA Update Checker & Direct Android Installer:**
+  - Added [AppUpdateService.cs](Assets/_Life/Runtime/UnityClient/Core/AppUpdateService.cs) polling `https://api.github.com/repos/duygiang05/life-the-butterfly-effect/releases/latest` silently in the background (strictly optional — zero blocking in Offline / Airplane mode).
+  - Added native Android `PackageInstaller.Session` bridge ([LifeApkInstaller.java](Assets/Plugins/Android/LifeApkInstaller.java), [LifeInstallReceiver.java](Assets/Plugins/Android/LifeInstallReceiver.java)) + build-time [AndroidManifestPatcher.cs](Assets/_Life/Editor/AndroidManifestPatcher.cs) (`INTERNET`, `REQUEST_INSTALL_PACKAGES`, `LifeInstallReceiver`).
+  - Downloads new APKs with live progress bar, verifies SHA-256 checksum when present, and opens Android's native system "Update app?" prompt directly — no USB cable needed for future versions!
+  - Added in-app Update Modal in `MainMenuController`, manual **"Kiểm tra bản cập nhật mới ngay"** button in Settings, and in-game update toast in `GameplayHudController`.
+- **Verified on Real Device (ZTE Blade V50 Design, Android 13):**
+  - Built & installed `v1.0.1` (`versionCode 4`, `41.60 MB`, SHA-256 `5caae712060dae4950039a2c5d8f923d230e22fbcb00b9bf777b2eae40d97cb2`) in-place over `v0.3.0` with `0` Unity/AndroidRuntime exceptions.
+
 ## [1.0.0-offline-rc] - 2026-12-12
 ### Added & Fixed (Milestones M3 → M4 → M5 → M6 Offline 1.0 Complete)
 - **HD 128-PPU Cozy Isometric Art Overhaul (52 Assets):**

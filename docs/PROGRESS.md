@@ -2,8 +2,8 @@
 
 > Last updated: 2026-12-12  
 > Verified Unity version: `6000.0.85f2 (b028303d8e7d)` at `D:\unity\Editor\Unity.exe`  
-> Verified Android device (M1 & M2): **ZTE Blade V50 Design (`ZTE 8050`, Android 13)**  
-> Current Offline Build: **Offline 1.0 (`v1.0.0`, `versionCode 3`, 41.57 MB ARM64 IL2CPP APK)**
+> Verified Android device (M1, M2 & Offline 1.0.1): **ZTE Blade V50 Design (`ZTE 8050`, Android 13)**  
+> Current Offline Build: **Offline 1.0.1 (`v1.0.1`, `versionCode 4`, 41.60 MB ARM64 IL2CPP APK + In-App GitHub OTA Updater)**
 
 ## Milestone Status Summary
 
@@ -15,7 +15,7 @@
 | **M3 — Butterfly, Living NPC & 1,000-Life Benchmark / v0.4** | **PASS** | **HD 128-PPU Isometric Graphics Overhaul** (52 crisp assets, `512×512` buildings, `512×768` 6-character walk sheets, 8 illustrated Story Card banners, seasonal daylight ambient tint), **Zero Walk-Through Building Collision Fix** (single-source-of-truth 4×4 blocked footprints & center-anchored depth sorting across all 6 buildings incl. Park Gazebo), 6 multi-decade Butterfly Effect chains, and **1,000 Seeded Full-Life Stress Benchmark PASS** (`296,000` quarters, `295,000` events, `255/255` unique templates reached, `7,277` causal links, `0` invariant violations). |
 | **M4 — Cozy City, Virtual Shop, Projects & Cozy Audio / v0.6** | **PASS** | **12 Virtual Shop Items** (`PurchaseItem` w/ stat & asset value), **6 Multi-Quarter Personal Projects** (`StartProject` / `WorkOnProject` `prepare -> build -> finish` w/ rewards), **12 Living NPCs** (with lifecycle career/retirement news bulletins), procedural **Cozy Pentatonic Ambient Music Loop** + milestone fanfare SFX, and `[Cửa hàng & Dự án]` UI modal. |
 | **M5 — Content Scale (255 Events), Achievements & Branching / v0.9** | **PASS** | **255 handcrafted Vietnamese event templates** matching exact GDD 6.4 distribution (`45 + 40 + 45 + 45 + 25 + 30 + 25`), **16 Meaningful Achievements** (`AchievementCatalog`), **Alternate Timeline Branching** (`CreateBranch` preserving parent timeline untouched), **Illustrated Story Cards** + Journal Causal Origins, and `[Thành tựu & Nhánh]` UI modal. |
-| **M6 — Offline 1.0 Release Candidate / v1.0.0** | **PASS (Build & All Tests; Device Upgrade Ready)** | **Save Export/Import Backup** (`SaveBackupService` with SHA-256 verification & safe import into new slot), **Schema v1→v2 Migration** (preserves existing M1/M2 saves cleanly), **First-Time Onboarding Banner** (skippable/replayable), **Large Text** & **Reduced Motion** accessibility, **Player Guide** (`docs/PLAYER_GUIDE.md`), **19/19 Pure C#**, **4/4 EditMode**, **2/2 PlayMode**, and real **v1.0.0 APK (41.57 MB)**. *Note: USB phone was unplugged during final build; Release-key signing awaits user-owned keystore (GDD 17.2).* |
+| **M6 — Offline 1.0 Release Candidate / v1.0.1** | **PASS (Build, All Tests & Device Verified)** | **Save Export/Import Backup** (`SaveBackupService` with SHA-256 verification & safe import into new slot), **Schema v1→v2 Migration**, **In-App GitHub OTA Updater** (downloads APK in-app, verifies SHA-256, triggers Android native `PackageInstaller` with zero USB cable required for future versions), **First-Time Onboarding Banner**, **Large Text** & **Reduced Motion**, **Player Guide** (`docs/PLAYER_GUIDE.md`), **19/19 Pure C#**, **4/4 EditMode**, **2/2 PlayMode**, and real **v1.0.1 APK (41.60 MB)** installed & verified on **ZTE Blade V50 Design (Android 13)** with 0 errors! |
 | **M7–M10 — Online Multiplayer & Live Backend** | **DEFERRED (Per Rule)** | Intentionally NOT started until M6 Offline 1.0 is verified on device and user explicitly approves online expansion (`AGENTS.md` Rule 3). |
 
 ---

@@ -23,6 +23,13 @@ namespace Life.UnityClient.UI
         private Transform _slotsListContainer;
         private RectTransform _settingsModal;
         private RectTransform _creditsModal;
+        private RectTransform _updateModal;
+        private TextMeshProUGUI _updateHeaderText;
+        private TextMeshProUGUI _updateBodyText;
+        private TextMeshProUGUI _updateProgressText;
+        private RectTransform _updateProgressFill;
+        private Button _updateInstallBtn;
+        private AppReleaseInfo _pendingUpdate;
 
         private string _latestValidSaveId;
 
@@ -30,6 +37,54 @@ namespace Life.UnityClient.UI
         {
             BuildUi();
             await RefreshSlotsAsync();
+            BindUpdater();
+        }
+
+        private void OnDestroy()
+        {
+            if (Bootstrapper.Instance != null && Bootstrapper.Instance.Updater != null)
+            {
+                Bootstrapper.Instance.Updater.UpdateAvailable -= OnUpdateAvailable;
+                Bootstrapper.Instance.Updater.DownloadProgressChanged -= OnUpdateProgressChanged;
+            }
+        }
+
+        private void BindUpdater()
+        {
+            if (Bootstrapper.Instance == null || Bootstrapper.Instance.Updater == null) return;
+            AppUpdateService updater = Bootstrapper.Instance.Updater;
+            updater.UpdateAvailable += OnUpdateAvailable;
+            updater.DownloadProgressChanged += OnUpdateProgressChanged;
+            if (updater.AvailableUpdate != null)
+            {
+                OnUpdateAvailable(updater.AvailableUpdate);
+            }
+        }
+
+        private void OnUpdateAvailable(AppReleaseInfo info)
+        {
+            if (info == null || _updateModal == null) return;
+            _pendingUpdate = info;
+            if (_updateHeaderText != null)
+            {
+                _updateHeaderText.text = "Phiên bản mới " + info.VersionString + " đã sẵn sàng! (Hiện tại: " + UnityEngine.Application.version + ")";
+            }
+            if (_updateBodyText != null)
+            {
+                string sizeStr = info.ApkSizeBytes > 0 ? ("\nDung lượng gói cài đặt: " + (info.ApkSizeBytes / (1024f * 1024f)).ToString("F1", CultureInfo.InvariantCulture) + " MB") : "";
+                _updateBodyText.text = (string.IsNullOrEmpty(info.ReleaseNotes) ? "Cập nhật cải tiến đồ họa, trải nghiệm và sửa lỗi." : info.ReleaseNotes) +
+                    sizeStr + "\n\nLưu ý: Cập nhật trực tiếp trong ứng dụng, KHÔNG cần cắm cáp USB và giữ nguyên toàn bộ bản lưu hiện tại của bạn.";
+            }
+            if (_updateProgressText != null) _updateProgressText.text = "Bấm 'Cập nhật ngay' để tải và cài đặt tự động.";
+            if (_updateProgressFill != null) _updateProgressFill.anchorMax = new Vector2(0f, 1f);
+            if (_updateInstallBtn != null) _updateInstallBtn.interactable = true;
+            _updateModal.gameObject.SetActive(true);
+        }
+
+        private void OnUpdateProgressChanged(float pct, string msg)
+        {
+            if (_updateProgressText != null) _updateProgressText.text = msg;
+            if (_updateProgressFill != null) _updateProgressFill.anchorMax = new Vector2(Mathf.Clamp01(pct), 1f);
         }
 
         private void BuildUi()
@@ -73,7 +128,7 @@ namespace Life.UnityClient.UI
             UiTheme.CreateText(titleCard, "Tagline",
                 "Mô phỏng một đời người trong khu phố 2D Isometric ấm áp.\nMỗi lựa chọn nhỏ hôm nay có thể mở ra một cánh cửa bất ngờ nhiều năm sau.",
                 26f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản 1.0 (255 sự kiện • 12 NPC sống • Đồ họa HD)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản " + UnityEngine.Application.version + " (255 sự kiện • 12 NPC sống • Đồ họa HD)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
 
             // Action menu (right)
             RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);
@@ -99,6 +154,7 @@ namespace Life.UnityClient.UI
             BuildSlotsModal();
             BuildSettingsModal();
             BuildCreditsModal();
+            BuildUpdateModal();
         }
 
         private async System.Threading.Tasks.Task RefreshSlotsAsync()
@@ -275,6 +331,19 @@ namespace Life.UnityClient.UI
                 _settingsModal.gameObject.SetActive(false);
             });
 
+            TextMeshProUGUI updateCheckStatus = UiTheme.CreateText(body, "UpdateStatus", "Phiên bản hiện tại: v" + UnityEngine.Application.version + " (Tự động kiểm tra cập nhật khi có mạng)", 20f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(body, "BtnCheckUpdate", "Kiểm tra bản cập nhật mới ngay", UiTheme.PrimaryGreen, Color.white, 22f, async delegate
+            {
+                if (Bootstrapper.Instance == null || Bootstrapper.Instance.Updater == null) return;
+                updateCheckStatus.text = "Đang kiểm tra bản mới trên GitHub Releases...";
+                AppReleaseInfo found = await Bootstrapper.Instance.Updater.CheckForUpdatesAsync(true, CancellationToken.None);
+                updateCheckStatus.text = Bootstrapper.Instance.Updater.LastStatusMessage;
+                if (found != null)
+                {
+                    _settingsModal.gameObject.SetActive(false);
+                }
+            });
+
             _settingsModal.gameObject.SetActive(false);
         }
 
@@ -290,6 +359,46 @@ namespace Life.UnityClient.UI
                 "• Font tiếng Việt: Inter (SIL OFL 1.1). Nghệ thuật HD 128-PPU nguyên bản (xem Assets/_Life/Art/asset-manifest.json).",
                 22f, UiTheme.InkText, TextAlignmentOptions.Left);
             _creditsModal.gameObject.SetActive(false);
+        }
+
+        private void BuildUpdateModal()
+        {
+            _updateModal = CreateModalShell("UpdateModal", "Có bản cập nhật mới!", out Transform body);
+            _updateHeaderText = UiTheme.CreateText(body, "UpdHead", "", 26f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            _updateBodyText = UiTheme.CreateText(body, "UpdBody", "", 21f, UiTheme.InkText, TextAlignmentOptions.Left);
+
+            // Visual download progress bar
+            RectTransform track = UiTheme.CreatePanel(body, "UpdProgressTrack", new Color(0.84f, 0.82f, 0.77f, 1f), true);
+            LayoutElement trLe = track.gameObject.AddComponent<LayoutElement>();
+            trLe.minHeight = 28f;
+            trLe.preferredHeight = 28f;
+
+            _updateProgressFill = UiTheme.CreatePanel(track, "UpdProgressFill", UiTheme.PrimaryGreen, true);
+            _updateProgressFill.anchorMin = Vector2.zero;
+            _updateProgressFill.anchorMax = new Vector2(0f, 1f);
+            _updateProgressFill.offsetMin = Vector2.zero;
+            _updateProgressFill.offsetMax = Vector2.zero;
+
+            _updateProgressText = UiTheme.CreateText(body, "UpdProgressTxt", "", 20f, UiTheme.MutedText, TextAlignmentOptions.Left);
+
+            _updateInstallBtn = UiTheme.CreateButton(body, "BtnUpdateNow", "Cập nhật ngay (Tải & Cài trực tiếp)", UiTheme.PrimaryGreen, Color.white, 24f, async delegate
+            {
+                if (Bootstrapper.Instance == null || Bootstrapper.Instance.Updater == null || _pendingUpdate == null) return;
+                _updateInstallBtn.interactable = false;
+                UpdateInstallOutcome outcome = await Bootstrapper.Instance.Updater.DownloadAndInstallUpdateAsync(_pendingUpdate, CancellationToken.None);
+                if (_updateProgressText != null) _updateProgressText.text = outcome.Message;
+                _updateInstallBtn.interactable = true;
+            });
+
+            UiTheme.CreateButton(body, "BtnUpdateBrowser", "Mở trang tải trên trình duyệt (dự phòng)", UiTheme.AccentBlue, Color.white, 20f, delegate
+            {
+                string url = (_pendingUpdate != null && !string.IsNullOrEmpty(_pendingUpdate.ApkDownloadUrl))
+                    ? _pendingUpdate.ApkDownloadUrl
+                    : AppUpdateService.ReleasesPageUrl;
+                UnityEngine.Application.OpenURL(url);
+            });
+
+            _updateModal.gameObject.SetActive(false);
         }
 
         private RectTransform CreateModalShell(string name, string title, out Transform bodyContainer)

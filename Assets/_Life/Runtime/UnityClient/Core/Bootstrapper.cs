@@ -29,6 +29,7 @@ namespace Life.UnityClient.Core
         public SceneRouter Router { get; private set; }
         public SettingsService Settings { get; private set; }
         public AudioService Audio { get; private set; }
+        public AppUpdateService Updater { get; private set; }
 
         public GameSnapshot CurrentSnapshot { get; private set; }
         public bool IsInitialized { get; private set; }
@@ -55,6 +56,7 @@ namespace Life.UnityClient.Core
 
             _lifetimeCts = new CancellationTokenSource();
             Settings = new SettingsService();
+            Updater = new AppUpdateService();
             Router = gameObject.GetComponent<SceneRouter>() ?? gameObject.AddComponent<SceneRouter>();
             Audio = gameObject.GetComponent<AudioService>() ?? gameObject.AddComponent<AudioService>();
             Audio.ApplySettings(Settings);
@@ -105,6 +107,12 @@ namespace Life.UnityClient.Core
                 IsInitialized = true;
                 LastInitError = null;
                 Debug.Log("[LIFE] Bootstrapper initialized. Catalog=" + catalog.CatalogVersion + " SaveRoot=" + saveRoot);
+
+                // Non-blocking background GitHub Release OTA update check (strictly optional, offline-safe)
+                if (Updater != null)
+                {
+                    _ = Updater.CheckForUpdatesAsync(false, _lifetimeCts.Token);
+                }
 
                 if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == SceneIds.Bootstrap)
                 {
