@@ -192,16 +192,16 @@ namespace Life.Domain.World
                 "Assets/_Life/Art/Prototype/Buildings/bldg_school.png", 32, 23, 4, 4, new GridCoord(32, 22));
             map.Spawns["school_entry"] = new GridCoord(31, 21);
 
-            // 5. Shop (South-Center: exact 4x4 blocked x=12..15, y=4..7, door at (14,8))
-            map.FillRect(11, 3, 6, 6, TileKind.Pavement, false);
+            // 5. Shop (South-Center: exact 4x4 blocked x=12..15, y=11..14, front SE door at (14,10) facing clear pavement!)
+            map.FillRect(11, 10, 6, 6, TileKind.Pavement, false);
             PlaceBuilding(map, "shop", "Cửa hàng tiện lợi", "Neighborhood", "shop_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", 12, 4, 4, 4, new GridCoord(14, 8));
+                "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", 12, 11, 4, 4, new GridCoord(14, 10));
             map.Spawns["shop_entry"] = new GridCoord(14, 9);
 
-            // 6. Workplace (South-East: exact 4x4 blocked x=24..27, y=4..7, door at (26,8))
-            map.FillRect(23, 3, 6, 6, TileKind.Pavement, false);
+            // 6. Workplace (South-East: exact 4x4 blocked x=24..27, y=11..14, front SE door at (26,10) facing clear pavement!)
+            map.FillRect(23, 10, 6, 6, TileKind.Pavement, false);
             PlaceBuilding(map, "workplace", "Trung tâm việc làm", "Neighborhood", "workplace_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", 24, 4, 4, 4, new GridCoord(26, 8));
+                "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", 24, 11, 4, 4, new GridCoord(26, 10));
             map.Spawns["workplace_entry"] = new GridCoord(26, 9);
 
             // Decorative blocked props (Lamps, Benches, Flowerbeds) — never placed on roads or doorways

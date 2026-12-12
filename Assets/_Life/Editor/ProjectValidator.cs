@@ -44,6 +44,15 @@ namespace Life.Editor
                 }
             }
 
+            // 1b. Validate generated prefabs have zero missing script components
+            string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new string[] { ProjectSetup.PrefabsDir });
+            for (int p = 0; p < prefabGuids.Length; p++)
+            {
+                string pPath = AssetDatabase.GUIDToAssetPath(prefabGuids[p]);
+                GameObject pf = AssetDatabase.LoadAssetAtPath<GameObject>(pPath);
+                if (pf != null) CheckMissingScriptsRecursive(pf, pPath, errors);
+            }
+
             // 2. Validate art manifest & TMP Essential Resources / Vietnamese font
             if (!File.Exists("Assets/_Life/Art/asset-manifest.json"))
             {

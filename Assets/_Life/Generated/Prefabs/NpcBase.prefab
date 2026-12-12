@@ -97,7 +97,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8660244350291614819}
   - component: {fileID: 644558458300147104}
-  - component: {fileID: 3256922636370293403}
+  - component: {fileID: 495913054309989694}
   m_Layer: 0
   m_Name: NpcBase
   m_TagString: Untagged
@@ -133,7 +133,7 @@ SortingGroup:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_SortAtRoot: 0
---- !u!114 &3256922636370293403
+--- !u!114 &495913054309989694
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -142,7 +142,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 6454436129691664462}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 71c670fc40a408d4a9c77bd9a58086c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   NpcId: 

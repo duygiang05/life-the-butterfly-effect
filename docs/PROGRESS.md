@@ -2,8 +2,8 @@
 
 > Last updated: 2026-12-12  
 > Verified Unity version: `6000.0.85f2 (b028303d8e7d)` at `D:\unity\Editor\Unity.exe`  
-> Verified Android device (M1, M2 & Offline 1.0.1): **ZTE Blade V50 Design (`ZTE 8050`, Android 13)**  
-> Current Offline Build: **Offline 1.0.1 (`v1.0.1`, `versionCode 4`, 41.60 MB ARM64 IL2CPP APK + In-App GitHub OTA Updater)**
+> Verified Android device (M1, M2, v1.0.1 & v1.0.2): **ZTE Blade V50 Design (`ZTE 8050`, Android 13)**  
+> Current Offline Build: **Offline 1.0.2 (`v1.0.2`, `versionCode 5`, 41.61 MB ARM64 IL2CPP APK + In-App GitHub OTA Updater)**
 
 ## Milestone Status Summary
 

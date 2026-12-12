@@ -1,5 +1,14 @@
 # Changelog — LIFE: The Butterfly Effect
 
+## [1.0.2] - 2026-12-12
+### Fixed (Live Gameplay, Map, Prefab & Ultrawide UI Bug Sweep)
+- **Fixed `NpcBase.prefab` missing script warning (`m_Script: {fileID: 0}`):** split `NpcWorldActor.cs`, `AudioService.cs`, and `TransientFxPuff.cs` into dedicated MonoBehaviour files and added Prefab missing-script verification to `ProjectValidator.cs`.
+- **Fixed Shop & Workplace North-side doorway occlusion:** repositioned Shop (`12..15, 11..14`, door `14,10`) and Workplace (`24..27, 11..14`, door `26,10`) so all 6 buildings have clear South-East front doorways facing pavements.
+- **Fixed NPC mid-quarter teleporting & nameplate height:** NPCs preserve smooth patrols across non-location actions, nameplate lifted to `y = 1.68f`, and older M1/M2 saves automatically sync newly added catalog NPCs (up to 12 Living NPCs) on load.
+- **Fixed Android touch-through-UI bug:** replaced `IsPointerOverGameObject` with exact `EventSystem.RaycastAll` at touch coordinates and ignored tap-to-move while joystick is active.
+- **Fixed ultrawide Android (`2408×1080`) & `LargeText` UI layout:** separated `ToastBanner` below `OnboardingBanner`, made `StoryCardModal` & `CharacterCreator` fully scrollable, added button text auto-sizing so all 9 bottom-bar buttons and multiline modal buttons never clip.
+- **Verified APK `v1.0.2` (`versionCode 5`):** `41.61 MB`, SHA-256 `5546c3da7e7927e14f4862436454495042add01947113e4a5247ac3748c3110c`, installed in-place on ZTE 8050 preserving existing save with 0 logcat errors & 0 missing script warnings.
+
 ## [1.0.1] - 2026-12-12
 ### Added (In-App Direct OTA Updater & ZTE 8050 Device Verification)
 - **In-App OTA Update Checker & Direct Android Installer:**

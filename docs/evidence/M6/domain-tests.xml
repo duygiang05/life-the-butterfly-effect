@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<testsuite name="Life.Domain.StandaloneTests" tests="19" failures="0" timestamp="2026-12-11T20:27:16.6313399Z">
-  <testcase classname="Life.Domain.Tests" name="Pcg32_GoldenVector_And_StreamIsolation" time="0.001" />
-  <testcase classname="Life.Domain.Tests" name="CatalogValidator_ValidatesRealM1Catalog" time="0.039" />
-  <testcase classname="Life.Domain.Tests" name="CatalogValidator_RejectsInvalidTemplates" time="0.000" />
-  <testcase classname="Life.Domain.Tests" name="CreateLife_And_MoneyLedger_Invariant" time="0.052" />
-  <testcase classname="Life.Domain.Tests" name="PerformActivity_SameCommand_ApAndCash" time="0.064" />
-  <testcase classname="Life.Domain.Tests" name="AdvanceQuarter_FourQuarters_And_PendingBlock" time="0.168" />
-  <testcase classname="Life.Domain.Tests" name="ButterflyEffect_Memory_DelayedEffect_CausalLink" time="0.123" />
-  <testcase classname="Life.Domain.Tests" name="LivingNpc_IndependentOfScene" time="0.183" />
-  <testcase classname="Life.Domain.Tests" name="SaveLoad_MidPendingEvent_ExactHash" time="0.046" />
-  <testcase classname="Life.Domain.Tests" name="IdempotentCommand_Replay_And_Mismatch" time="0.039" />
-  <testcase classname="Life.Domain.Tests" name="CorruptSave_AutomaticBackupRecovery" time="0.079" />
-  <testcase classname="Life.Domain.Tests" name="PresentationSave_IndependentOfRevision" time="0.035" />
-  <testcase classname="Life.Domain.Tests" name="Determinism_SameSeedSameHash_And_Divergence" time="0.675" />
-  <testcase classname="Life.Domain.Tests" name="IsometricGridMap_Connectivity_And_AStar" time="0.026" />
-  <testcase classname="Life.Domain.Tests" name="M2_Education_Career_And_Biography" time="0.055" />
-  <testcase classname="Life.Domain.Tests" name="M4_Shop_And_MultiQuarterProjects" time="0.105" />
-  <testcase classname="Life.Domain.Tests" name="M5_255Events_Achievements_And_AlternateBranch" time="0.171" />
-  <testcase classname="Life.Domain.Tests" name="M6_SaveExportImport_And_V1Migration" time="0.052" />
-  <testcase classname="Life.Domain.Tests" name="Benchmark_1000SeededLives_FullLifecycle" time="74.006" />
+<testsuite name="Life.Domain.StandaloneTests" tests="19" failures="0" timestamp="2026-12-12T07:02:00.2373215Z">
+  <testcase classname="Life.Domain.Tests" name="Pcg32_GoldenVector_And_StreamIsolation" time="0.003" />
+  <testcase classname="Life.Domain.Tests" name="CatalogValidator_ValidatesRealM1Catalog" time="0.065" />
+  <testcase classname="Life.Domain.Tests" name="CatalogValidator_RejectsInvalidTemplates" time="0.001" />
+  <testcase classname="Life.Domain.Tests" name="CreateLife_And_MoneyLedger_Invariant" time="0.115" />
+  <testcase classname="Life.Domain.Tests" name="PerformActivity_SameCommand_ApAndCash" time="0.080" />
+  <testcase classname="Life.Domain.Tests" name="AdvanceQuarter_FourQuarters_And_PendingBlock" time="0.197" />
+  <testcase classname="Life.Domain.Tests" name="ButterflyEffect_Memory_DelayedEffect_CausalLink" time="0.112" />
+  <testcase classname="Life.Domain.Tests" name="LivingNpc_IndependentOfScene" time="0.159" />
+  <testcase classname="Life.Domain.Tests" name="SaveLoad_MidPendingEvent_ExactHash" time="0.057" />
+  <testcase classname="Life.Domain.Tests" name="IdempotentCommand_Replay_And_Mismatch" time="0.047" />
+  <testcase classname="Life.Domain.Tests" name="CorruptSave_AutomaticBackupRecovery" time="0.077" />
+  <testcase classname="Life.Domain.Tests" name="PresentationSave_IndependentOfRevision" time="0.040" />
+  <testcase classname="Life.Domain.Tests" name="Determinism_SameSeedSameHash_And_Divergence" time="0.679" />
+  <testcase classname="Life.Domain.Tests" name="IsometricGridMap_Connectivity_And_AStar" time="0.043" />
+  <testcase classname="Life.Domain.Tests" name="M2_Education_Career_And_Biography" time="0.059" />
+  <testcase classname="Life.Domain.Tests" name="M4_Shop_And_MultiQuarterProjects" time="0.099" />
+  <testcase classname="Life.Domain.Tests" name="M5_255Events_Achievements_And_AlternateBranch" time="0.188" />
+  <testcase classname="Life.Domain.Tests" name="M6_SaveExportImport_And_V1Migration" time="0.069" />
+  <testcase classname="Life.Domain.Tests" name="Benchmark_1000SeededLives_FullLifecycle" time="138.380" />
 </testsuite>

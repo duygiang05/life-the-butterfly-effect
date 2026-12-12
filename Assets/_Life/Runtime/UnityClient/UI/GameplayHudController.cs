@@ -345,8 +345,8 @@ namespace Life.UnityClient.UI
                         _genericModal.SetActive(false);
                         await Bootstrapper.Instance.PerformActivityAsync(capturedActId);
                     });
-                b.GetComponent<LayoutElement>().minHeight = 84f;
-                b.GetComponent<LayoutElement>().preferredHeight = 88f;
+                b.GetComponent<LayoutElement>().minHeight = 96f;
+                b.GetComponent<LayoutElement>().preferredHeight = 102f;
                 b.interactable = canDo;
             }
 
@@ -397,8 +397,8 @@ namespace Life.UnityClient.UI
                         _genericModal.SetActive(false);
                         await Bootstrapper.Instance.ChooseEducationAsync(capEduId);
                     });
-                b.GetComponent<LayoutElement>().minHeight = 82f;
-                b.GetComponent<LayoutElement>().preferredHeight = 86f;
+                b.GetComponent<LayoutElement>().minHeight = 94f;
+                b.GetComponent<LayoutElement>().preferredHeight = 100f;
                 b.interactable = canEnroll;
             }
 
@@ -425,8 +425,8 @@ namespace Life.UnityClient.UI
                         _genericModal.SetActive(false);
                         await Bootstrapper.Instance.ApplyForJobAsync(capCareerId);
                     });
-                b.GetComponent<LayoutElement>().minHeight = 84f;
-                b.GetComponent<LayoutElement>().preferredHeight = 88f;
+                b.GetComponent<LayoutElement>().minHeight = 96f;
+                b.GetComponent<LayoutElement>().preferredHeight = 102f;
                 b.interactable = canApply;
             }
 
@@ -925,13 +925,16 @@ namespace Life.UnityClient.UI
             _onboardingBanner = guideRt.gameObject;
             _onboardingBanner.SetActive(showGuide);
 
-            // Toast banner
+            // Toast banner (positioned strictly below OnboardingBanner so they NEVER overlap!)
             RectTransform toastRt = UiTheme.CreatePanel(_safeRoot, "ToastBanner", UiTheme.PrimaryGreen, true);
-            toastRt.anchorMin = new Vector2(0.20f, 0.805f);
-            toastRt.anchorMax = new Vector2(0.80f, 0.880f);
+            toastRt.anchorMin = new Vector2(0.18f, 0.700f);
+            toastRt.anchorMax = new Vector2(0.82f, 0.775f);
             toastRt.offsetMin = Vector2.zero;
             toastRt.offsetMax = Vector2.zero;
-            _toastText = UiTheme.CreateText(toastRt, "ToastText", "", 21f, Color.white, TextAlignmentOptions.Center);
+            _toastText = UiTheme.CreateText(toastRt, "ToastText", "", 20f, Color.white, TextAlignmentOptions.Center);
+            _toastText.enableAutoSizing = true;
+            _toastText.fontSizeMin = 14f;
+            _toastText.fontSizeMax = 21f;
             UiTheme.StretchFull(_toastText.rectTransform);
             _toastBanner = toastRt.gameObject;
             _toastBanner.SetActive(false);
@@ -1015,32 +1018,42 @@ namespace Life.UnityClient.UI
             card.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(34, 34, 24, 24);
-            vlg.spacing = 12f;
+            vlg.padding = new RectOffset(32, 32, 22, 22);
+            vlg.spacing = 10f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandHeight = false;
 
-            // HD Illustrated Story Banner (512x256 cozy artwork matching event category!)
+            _storyTitle = UiTheme.CreateText(card, "Title", "", 30f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+
+            // Scrollable Story body + Banner + Causal Explanation + Choices so NO choice ever clips off-screen!
+            Transform storyScrollBody = UiTheme.CreateScrollList(card, "StoryScroll", 12f);
+
             GameObject bannerGo = new GameObject("StoryBanner", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
-            bannerGo.transform.SetParent(card, false);
+            bannerGo.transform.SetParent(storyScrollBody, false);
             _storyBannerImage = bannerGo.GetComponent<Image>();
             _storyBannerImage.preserveAspect = true;
             LayoutElement bLe = bannerGo.GetComponent<LayoutElement>();
-            bLe.minHeight = 155f;
-            bLe.preferredHeight = 175f;
+            bLe.minHeight = 135f;
+            bLe.preferredHeight = 148f;
 
-            _storyTitle = UiTheme.CreateText(card, "Title", "", 31f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
-            _storyBody = UiTheme.CreateText(card, "Body", "", 22f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _storyBody = UiTheme.CreateText(storyScrollBody, "Body", "", 22f, UiTheme.InkText, TextAlignmentOptions.Left);
 
-            _storyWhyButton = UiTheme.CreateButton(card, "BtnWhy", "Vì sao sự kiện này xuất hiện? (Butterfly Effect)", UiTheme.AccentBlue, Color.white, 20f, delegate
+            _storyWhyButton = UiTheme.CreateButton(storyScrollBody, "BtnWhy", "Vì sao sự kiện này xuất hiện? (Butterfly Effect)", UiTheme.AccentBlue, Color.white, 20f, delegate
             {
                 _storyCausalText.gameObject.SetActive(!_storyCausalText.gameObject.activeSelf);
             });
-            _storyCausalText = UiTheme.CreateText(card, "CausalInfo", "", 20f, UiTheme.MutedText, TextAlignmentOptions.Left);
+            _storyCausalText = UiTheme.CreateText(storyScrollBody, "CausalInfo", "", 19f, UiTheme.MutedText, TextAlignmentOptions.Left);
             _storyCausalText.gameObject.SetActive(false);
 
-            _storyChoicesContainer = UiTheme.CreateScrollList(card, "ChoicesScroll", 12f);
+            GameObject choicesHolder = new GameObject("ChoicesHolder", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            choicesHolder.transform.SetParent(storyScrollBody, false);
+            VerticalLayoutGroup cvlg = choicesHolder.GetComponent<VerticalLayoutGroup>();
+            cvlg.spacing = 10f;
+            cvlg.childControlWidth = true;
+            cvlg.childControlHeight = true;
+            cvlg.childForceExpandHeight = false;
+            _storyChoicesContainer = choicesHolder.transform;
             _storyModal.SetActive(false);
         }
 

@@ -55,7 +55,7 @@
     "description": "Mua sách vở, dụng cụ học tập và vật dụng trang trí bằng tiền ảo.",
     "sceneId": "Neighborhood",
     "gridX": 14,
-    "gridY": 8,
+    "gridY": 10,
     "minAge": 6,
     "isInterior": false
   },
@@ -65,7 +65,7 @@
     "description": "Tìm cơ hội nghề nghiệp, thực tập và dự án cộng tác khi trưởng thành.",
     "sceneId": "Neighborhood",
     "gridX": 26,
-    "gridY": 8,
+    "gridY": 10,
     "minAge": 18,
     "isInterior": false
   }

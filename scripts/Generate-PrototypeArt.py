@@ -275,6 +275,25 @@ def draw_hd_building(path, wall_l, wall_r, roof_hi, roof_main, door_col, awning_
         # Rooftop solar panel
         d.polygon([(cx - 56, ridge_y - 34), (cx - 10, ridge_y - 57), (cx + 18, ridge_y - 43), (cx - 28, ridge_y - 20)],
                   fill=P["slate_dk"], outline=P["cream"], width=2)
+    elif badge_kind == "hospital":
+        # Prominent Red Medical Cross badge on white disc
+        d.ellipse([cx - 28, ridge_y + 10, cx + 28, ridge_y + 66], fill=P["panel"], outline=P["outline"], width=3)
+        d.rectangle([cx - 8, ridge_y + 20, cx + 8, ridge_y + 56], fill=(214, 68, 62, 255))
+        d.rectangle([cx - 18, ridge_y + 30, cx + 18, ridge_y + 46], fill=(214, 68, 62, 255))
+    elif badge_kind == "market":
+        # Vibrant market fruit stalls in front of entrance
+        for sx, sy, col in [(cx - 120, w_bot - 10, (236, 134, 64, 255)), (cx - 60, w_bot + 16, (104, 178, 92, 255)), (cx - 10, w_bot + 26, (232, 190, 74, 255))]:
+            d.rounded_rectangle([sx - 24, sy - 16, sx + 24, sy + 14], radius=6, fill=P["wood_dk"], outline=P["outline"], width=2)
+            d.ellipse([sx - 16, sy - 14, sx + 16, sy + 4], fill=col)
+    elif badge_kind == "cafe":
+        # Cozy coffee cup sign on roof
+        d.ellipse([cx - 22, ridge_y + 14, cx + 22, ridge_y + 58], fill=P["cream_warm"], outline=P["wood_dk"], width=3)
+        d.rounded_rectangle([cx - 12, ridge_y + 28, cx + 10, ridge_y + 48], radius=4, fill=P["wood_dk"])
+        d.arc([cx + 6, ridge_y + 30, cx + 16, ridge_y + 44], -90, 90, fill=P["wood_dk"], width=3)
+    elif badge_kind == "gate":
+        # Modern transit/district archway sign
+        d.rounded_rectangle([cx - 46, ridge_y + 14, cx + 46, ridge_y + 52], radius=12, fill=P["sage"], outline=P["gold_hi"], width=4)
+        d.polygon([(cx - 18, ridge_y + 33), (cx + 12, ridge_y + 22), (cx + 12, ridge_y + 44)], fill=P["gold_hi"])
 
     img.save(path)
 
@@ -480,6 +499,61 @@ def draw_hd_props(props_dir, reg_fn):
         img.save(p)
         reg_fn(f"prop_{fk}", p, "interior_prop")
 
+    # Shop Interior Shelves, Checkout Counter, Plaza Fountain, Sofa & Ornamental Bush (160x160 @ 128 PPU)
+    for fk in ("shelf_tech", "shelf_life", "counter", "fountain", "sofa", "bush"):
+        p = os.path.join(props_dir, f"prop_{fk}.png")
+        img = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        if fk == "shelf_tech":
+            d.polygon([(26, 118), (80, 144), (80, 34), (26, 8)], fill=P["slate_dk"], outline=P["outline"], width=3)
+            d.polygon([(80, 144), (134, 118), (134, 8), (80, 34)], fill=P["slate"], outline=P["outline"], width=3)
+            # Glowing electronics / laptops / cameras on shelves
+            for ry, c1, c2 in [(46, P["cream_warm"], P["gold_hi"]), (78, P["sage_hi"], P["cream"]), (108, P["gold"], P["terracotta_hi"])]:
+                d.line([(86, ry), (128, ry - 20)], fill=P["wood_hi"], width=5)
+                d.rectangle([90, ry - 18, 106, ry - 4], fill=c1, outline=P["outline"], width=2)
+                d.rectangle([110, ry - 26, 126, ry - 12], fill=c2, outline=P["outline"], width=2)
+        elif fk == "shelf_life":
+            d.polygon([(26, 118), (80, 144), (80, 34), (26, 8)], fill=P["wood_dk"], outline=P["outline"], width=3)
+            d.polygon([(80, 144), (134, 118), (134, 8), (80, 34)], fill=P["wood_hi"], outline=P["outline"], width=3)
+            for ry, cols in [(46, [P["terracotta_hi"], P["gold_hi"], P["sage_hi"]]), (78, [P["park_hi"], P["cream_warm"], P["slate_hi"]]), (108, [P["gold"], P["terracotta"], P["sage"]])]:
+                d.line([(86, ry), (128, ry - 20)], fill=P["wood_dk"], width=5)
+                for idx, col in enumerate(cols):
+                    bx = 88 + idx * 13
+                    by = ry - 14 - idx * 6
+                    d.ellipse([bx, by, bx + 11, by + 11], fill=col, outline=P["outline"], width=2)
+        elif fk == "counter":
+            d.polygon([(18, 96), (80, 128), (144, 96), (82, 64)], fill=P["cream_warm"], outline=P["outline"], width=3)
+            d.polygon([(18, 96), (80, 128), (80, 148), (18, 116)], fill=P["sage"], outline=P["outline"], width=3)
+            d.polygon([(80, 128), (144, 96), (144, 116), (80, 148)], fill=P["sage_dk"], outline=P["outline"], width=3)
+            # POS Cash Register + Welcome Bell
+            d.polygon([(58, 86), (82, 98), (102, 88), (78, 76)], fill=P["ink"], outline=P["outline"], width=2)
+            d.polygon([(78, 76), (102, 88), (102, 62), (78, 50)], fill=(176, 224, 240, 255), outline=P["ink"], width=2)
+            d.ellipse([108, 84, 124, 98], fill=P["gold_hi"], outline=P["outline"], width=2)
+        elif fk == "fountain":
+            d.ellipse([14, 72, 146, 138], fill=(198, 194, 184, 255), outline=P["outline"], width=3)
+            d.ellipse([26, 80, 134, 128], fill=P["water"], outline=P["water_dk"], width=2)
+            d.ellipse([48, 86, 112, 114], fill=P["water_hi"])
+            # Center pedestal & water arcs
+            d.rectangle([72, 46, 88, 98], fill=(224, 220, 212, 255), outline=P["outline"], width=2)
+            d.ellipse([60, 42, 100, 62], fill=P["cream_warm"], outline=P["outline"], width=2)
+            d.arc([44, 24, 80, 96], 180, 320, fill=(235, 250, 255, 230), width=4)
+            d.arc([80, 24, 116, 96], 220, 360, fill=(235, 250, 255, 230), width=4)
+        elif fk == "sofa":
+            d.polygon([(20, 96), (80, 126), (142, 95), (82, 65)], fill=P["terracotta_hi"], outline=P["outline"], width=3)
+            d.polygon([(20, 96), (80, 126), (80, 142), (20, 112)], fill=P["terracotta"], outline=P["outline"], width=3)
+            d.polygon([(80, 126), (142, 95), (142, 111), (80, 142)], fill=(154, 78, 58, 255), outline=P["outline"], width=3)
+            d.polygon([(20, 96), (82, 65), (82, 44), (20, 75)], fill=P["terracotta"], outline=P["outline"], width=3)
+            d.ellipse([44, 76, 72, 94], fill=P["gold_hi"], outline=P["outline"], width=2)
+        elif fk == "bush":
+            d.ellipse([28, 94, 132, 136], fill=(34, 47, 64, 48))
+            d.ellipse([26, 62, 96, 124], fill=(64, 120, 74, 255), outline=P["outline"], width=3)
+            d.ellipse([64, 62, 134, 124], fill=(78, 138, 86, 255), outline=P["outline"], width=3)
+            d.ellipse([44, 44, 116, 110], fill=(104, 168, 102, 255), outline=P["outline"], width=3)
+            d.ellipse([60, 56, 72, 68], fill=P["gold_hi"])
+            d.ellipse([90, 68, 102, 80], fill=P["terracotta_hi"])
+        img.save(p)
+        reg_fn(f"prop_{fk}", p, "prop")
+
 
 def draw_story_banners(story_dir, reg_fn):
     """Generates 8 cozy 512x256 story banner illustrations (no text, warm palette)."""
@@ -644,7 +718,7 @@ def main():
         draw_hd_iso_tile(p, fill, out, kind, hi, dk)
         reg(tid, p, "tile")
 
-    # 6 HD 512x512 Buildings (exact 4x4 ground diamond!)
+    # 13 HD 512x512 Buildings (exact 4x4 ground diamond!)
     bldg_specs = [
         ("bldg_home", (250, 240, 222, 255), (226, 214, 194, 255), P["terracotta_hi"], P["terracotta"], P["sage"], P["gold"], 2, "home"),
         ("bldg_school", (248, 236, 200, 255), (226, 212, 174, 255), P["gold_hi"], P["gold_dk"], P["slate"], P["terracotta"], 2, "school"),
@@ -652,6 +726,13 @@ def main():
         ("bldg_shop", (252, 238, 228, 255), (228, 214, 202, 255), P["slate_hi"], P["slate_dk"], P["terracotta"], P["gold"], 1, "shop"),
         ("bldg_workplace", (228, 238, 246, 255), (202, 216, 228, 255), P["slate_hi"], (56, 86, 118, 255), P["gold"], P["sage"], 2, "workplace"),
         ("bldg_park_gazebo", (244, 236, 216, 255), (220, 210, 190, 255), P["park_hi"], (68, 122, 86, 255), P["wood_dk"], P["gold"], 1, "park"),
+        ("bldg_hospital", (246, 250, 252, 255), (220, 232, 240, 255), (104, 172, 184, 255), (66, 130, 144, 255), (214, 68, 62, 255), P["cream"], 2, "hospital"),
+        ("bldg_market", (254, 242, 214, 255), (232, 216, 184, 255), (226, 112, 84, 255), (186, 82, 58, 255), P["gold"], P["sage"], 1, "market"),
+        ("bldg_house_a", (248, 238, 224, 255), (224, 212, 196, 255), (216, 134, 88, 255), (176, 98, 60, 255), P["wood_dk"], P["sage_hi"], 2, "house"),
+        ("bldg_house_b", (238, 244, 242, 255), (214, 224, 222, 255), (96, 152, 148, 255), (68, 118, 114, 255), P["wood"], P["gold_hi"], 2, "house"),
+        ("bldg_cafe", (248, 236, 218, 255), (224, 208, 186, 255), (168, 116, 78, 255), (128, 84, 54, 255), P["sage"], P["gold_hi"], 1, "cafe"),
+        ("bldg_farm", (246, 240, 216, 255), (222, 212, 186, 255), (118, 166, 96, 255), (84, 128, 68, 255), P["wood_dk"], P["terracotta_hi"], 1, "farm"),
+        ("bldg_gate", (236, 242, 246, 255), (212, 222, 228, 255), P["sage_hi"], P["sage_dk"], P["gold"], P["slate"], 1, "gate"),
     ]
     for bid, wl, wr, rh, rm, dc, ac, fl, bk in bldg_specs:
         p = os.path.join(bldg_dir, f"{bid}.png")

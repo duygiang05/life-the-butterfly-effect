@@ -1,14 +1,19 @@
-LIFE — The Butterfly Effect (Offline 1.0.1 v1.0.1 — versionCode 4, In-App OTA Updater)
-Build Timestamp UTC : 2026-12-12T05:41:44Z
+LIFE — The Butterfly Effect (Offline 1.0 v1.0.2 — versionCode 5)
+Build Timestamp UTC : 2026-12-12T07:21:11Z
 Unity Editor        : 6000.0.85f2 (b028303d8e7d)
 Target              : Android ARM64 IL2CPP (Min SDK 26, Landscape)
-Signing             : Unity Debug Keystore (consistent local signing key for OTA updates)
+Signing             : Unity Debug Keystore (Debug Preview — Release keystore is user-owned per GDD 17.2)
 APK Path            : Builds/Android/LIFE-Android-debug.apk
-APK Size            : 43,625,715 bytes (41.60 MB)
-SHA-256             : 5caae712060dae4950039a2c5d8f923d230e22fbcb00b9bf777b2eae40d97cb2
-OTA Update Source   : https://api.github.com/repos/duygiang05/life-the-butterfly-effect/releases/latest
+APK Size            : 43,632,711 bytes (41.61 MB)
+SHA-256             : 5546c3da7e7927e14f4862436454495042add01947113e4a5247ac3748c3110c
+OTA Update Endpoint : https://api.github.com/repos/duygiang05/life-the-butterfly-effect/releases/latest
+Test Gates Verified :
+  - Setup.ps1           : PASS (all 8 Editor generators + ZERO missing scripts across all Prefabs & Scenes)
+  - Standalone Domain   : 19/19 PASS (incl. 1,000-life full lifecycle benchmark: 296,000 quarters, 295,000 events, 255/255 unique templates, 7,277 causal edges, 0 invariant violations)
+  - Unity EditMode      : 4/4 PASS (docs/evidence/M6/editmode.xml)
+  - Unity PlayMode      : 2/2 PASS (docs/evidence/M6/playmode.xml)
 Device Verification :
-  - Device   : ZTE Blade V50 Design (ZTE 8050, Android 13, serial LZ0V50VNPC3001264)
-  - Result   : Performing Streamed Install -> Success (in-place upgrade over v0.3.0 preserving user save)
-  - Package  : versionName=1.0.1, versionCode=4, firstInstallTime=2026-12-12 02:12:57, lastUpdateTime=2026-12-12 12:42:09
-  - Logcat   : 0 Unity/AndroidRuntime errors
+  - Device   : ZTE Blade V50 Design (ZTE 8050, Android 13, serial=LZ0V50VNPC3001264)
+  - Result   : Performing Streamed Install -> Success (in-place upgrade preserving user save)
+  - Package  : versionName=1.0.2, versionCode=5, firstInstallTime=2026-12-12 02:12:57, lastUpdateTime=2026-12-12 14:21:43
+  - Logcat   : 0 Unity/AndroidRuntime errors, 0 missing script warnings

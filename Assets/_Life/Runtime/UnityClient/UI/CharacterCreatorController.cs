@@ -68,38 +68,40 @@ namespace Life.UnityClient.UI
             UiTheme.StretchFull(root);
 
             RectTransform card = UiTheme.CreatePanel(root, "CreatorCard", UiTheme.PanelBg);
-            card.anchorMin = new Vector2(0.08f, 0.08f);
-            card.anchorMax = new Vector2(0.92f, 0.92f);
+            card.anchorMin = new Vector2(0.08f, 0.06f);
+            card.anchorMax = new Vector2(0.92f, 0.94f);
             card.offsetMin = Vector2.zero;
             card.offsetMax = Vector2.zero;
 
             VerticalLayoutGroup vlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(40, 40, 32, 32);
-            vlg.spacing = 16f;
+            vlg.padding = new RectOffset(36, 36, 26, 26);
+            vlg.spacing = 14f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandHeight = false;
 
-            UiTheme.CreateText(card, "Header", "Tạo nhân vật mới (Bắt đầu ở tuổi 6 • 3 AP / quý)", 38f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+            UiTheme.CreateText(card, "Header", "Tạo nhân vật mới (Bắt đầu ở tuổi 6 • 3 AP / quý)", 34f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
+
+            Transform form = UiTheme.CreateScrollList(card, "CreatorScroll", 14f);
 
             // Name input
-            UiTheme.CreateText(card, "NameLabel", "Tên nhân vật hư cấu:", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _nameInput = CreateInputField(card, "NameInput", "Minh An");
+            UiTheme.CreateText(form, "NameLabel", "Tên nhân vật hư cấu:", 23f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _nameInput = CreateInputField(form, "NameInput", "Minh An");
 
             // Seed input
-            UiTheme.CreateText(card, "SeedLabel", "Seed thế giới (tùy chọn — để trống để tự sinh):", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _seedInput = CreateInputField(card, "SeedInput", "");
+            UiTheme.CreateText(form, "SeedLabel", "Seed thế giới (tùy chọn — để trống để tự sinh):", 23f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _seedInput = CreateInputField(form, "SeedInput", "");
 
             // Background selector
-            _backgroundText = UiTheme.CreateText(card, "BgLabel", "", 24f, UiTheme.InkText, TextAlignmentOptions.Left);
-            UiTheme.CreateButton(card, "BtnCycleBg", "Đổi bối cảnh xuất phát", UiTheme.AccentBlue, Color.white, 24f, delegate
+            _backgroundText = UiTheme.CreateText(form, "BgLabel", "", 23f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(form, "BtnCycleBg", "Đổi bối cảnh xuất phát", UiTheme.AccentBlue, Color.white, 23f, delegate
             {
                 _backgroundIndex = (_backgroundIndex + 1) % BackgroundIds.Length;
                 RefreshPreview();
             });
 
             // Avatar customization row
-            RectTransform avatarRow = UiTheme.CreatePanel(card, "AvatarRow", UiTheme.CreamBg);
+            RectTransform avatarRow = UiTheme.CreatePanel(form, "AvatarRow", UiTheme.CreamBg);
             HorizontalLayoutGroup ahlg = avatarRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             ahlg.padding = new RectOffset(16, 16, 12, 12);
             ahlg.spacing = 18f;
@@ -115,8 +117,8 @@ namespace Life.UnityClient.UI
             swLe.preferredWidth = 80f;
             swLe.minHeight = 80f;
 
-            _avatarPreviewText = UiTheme.CreateText(avatarRow, "AvatarPreview", "", 22f, UiTheme.InkText, TextAlignmentOptions.Left);
-            UiTheme.CreateButton(avatarRow, "BtnCycleAvatar", "Đổi trang phục / kiểu tóc", UiTheme.SecondaryGold, UiTheme.InkText, 22f, delegate
+            _avatarPreviewText = UiTheme.CreateText(avatarRow, "AvatarPreview", "", 21f, UiTheme.InkText, TextAlignmentOptions.Left);
+            UiTheme.CreateButton(avatarRow, "BtnCycleAvatar", "Đổi trang phục / kiểu tóc", UiTheme.SecondaryGold, UiTheme.InkText, 21f, delegate
             {
                 _outfitIndex = (_outfitIndex + 1) % OutfitColors.Length;
                 _hairIndex = (_hairIndex + 1) % 6;
@@ -124,17 +126,17 @@ namespace Life.UnityClient.UI
                 RefreshPreview();
             });
 
-            _errorText = UiTheme.CreateText(card, "ErrorText", "", 22f, UiTheme.ErrorRed, TextAlignmentOptions.Left);
+            _errorText = UiTheme.CreateText(card, "ErrorText", "", 21f, UiTheme.ErrorRed, TextAlignmentOptions.Left);
 
-            // Footer buttons
-            RectTransform footer = UiTheme.CreatePanel(card, "Footer", Color.clear);
+            // Pinned Footer buttons (never clip off-screen!)
+            RectTransform footer = UiTheme.CreatePanel(card, "Footer", Color.clear, false);
             HorizontalLayoutGroup fhlg = footer.gameObject.AddComponent<HorizontalLayoutGroup>();
             fhlg.spacing = 24f;
             fhlg.childControlWidth = true;
             fhlg.childControlHeight = true;
 
-            UiTheme.CreateButton(footer, "BtnBack", "Quay lại Menu", UiTheme.SoftBorder, UiTheme.InkText, 26f, OnBackClicked);
-            _confirmButton = UiTheme.CreateButton(footer, "BtnConfirm", "Bắt đầu cuộc đời", UiTheme.PrimaryGreen, Color.white, 28f, OnConfirmClicked);
+            UiTheme.CreateButton(footer, "BtnBack", "Quay lại Menu", UiTheme.SoftBorder, UiTheme.InkText, 25f, OnBackClicked);
+            _confirmButton = UiTheme.CreateButton(footer, "BtnConfirm", "Bắt đầu cuộc đời", UiTheme.PrimaryGreen, Color.white, 26f, OnConfirmClicked);
         }
 
         private void RefreshPreview()

@@ -148,15 +148,18 @@ namespace Life.UnityClient.UI
             if (onClick != null) btn.onClick.AddListener(onClick);
 
             TextMeshProUGUI tmp = CreateText(go.transform, "Label", label, fontSize, textColor, TextAlignmentOptions.Center);
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 13f;
+            tmp.fontSizeMax = ApplyTextScale(fontSize);
             RectTransform tr = tmp.rectTransform;
             tr.anchorMin = Vector2.zero;
             tr.anchorMax = Vector2.one;
-            tr.offsetMin = new Vector2(14f, 6f);
-            tr.offsetMax = new Vector2(-14f, -6f);
+            tr.offsetMin = new Vector2(10f, 5f);
+            tr.offsetMax = new Vector2(-10f, -5f);
 
             LayoutElement le = go.AddComponent<LayoutElement>();
-            le.minHeight = 62f;
-            le.preferredHeight = 68f;
+            le.minHeight = 60f;
+            le.preferredHeight = 66f;
             return btn;
         }
 

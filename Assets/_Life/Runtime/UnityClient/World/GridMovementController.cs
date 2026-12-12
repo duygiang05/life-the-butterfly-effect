@@ -258,6 +258,10 @@ namespace Life.UnityClient.World
             {
                 return;
             }
+            if (_joystick != null && _joystick.Direction.sqrMagnitude > 0.02f)
+            {
+                return;
+            }
 
             bool tapped = false;
             Vector2 screenPos = Vector2.zero;
@@ -276,7 +280,7 @@ namespace Life.UnityClient.World
             }
 
             if (!tapped) return;
-            if (EventSystem.current != null && (EventSystem.current.IsPointerOverGameObject(pointerId) || EventSystem.current.IsPointerOverGameObject()))
+            if (IsScreenPointOverUi(screenPos, pointerId))
             {
                 return;
             }
@@ -290,6 +294,20 @@ namespace Life.UnityClient.World
             {
                 NavigateTo(clicked);
             }
+        }
+
+        private static readonly List<RaycastResult> UiRaycastBuffer = new List<RaycastResult>(16);
+
+        private static bool IsScreenPointOverUi(Vector2 screenPos, int pointerId)
+        {
+            EventSystem es = EventSystem.current;
+            if (es == null) return false;
+            if (es.IsPointerOverGameObject(pointerId) || es.IsPointerOverGameObject()) return true;
+
+            PointerEventData ped = new PointerEventData(es) { position = screenPos };
+            UiRaycastBuffer.Clear();
+            es.RaycastAll(ped, UiRaycastBuffer);
+            return UiRaycastBuffer.Count > 0;
         }
 
         private void TryStepByVector(Vector2 screenDir, float initialProgress)

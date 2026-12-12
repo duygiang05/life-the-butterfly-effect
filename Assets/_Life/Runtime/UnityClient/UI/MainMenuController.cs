@@ -111,8 +111,8 @@ namespace Life.UnityClient.UI
 
             // Title block (left)
             RectTransform titleCard = UiTheme.CreatePanel(_root, "TitleCard", UiTheme.PanelBg);
-            titleCard.anchorMin = new Vector2(0.06f, 0.16f);
-            titleCard.anchorMax = new Vector2(0.52f, 0.84f);
+            titleCard.anchorMin = new Vector2(0.05f, 0.10f);
+            titleCard.anchorMax = new Vector2(0.52f, 0.90f);
             titleCard.offsetMin = Vector2.zero;
             titleCard.offsetMax = Vector2.zero;
 
@@ -132,8 +132,8 @@ namespace Life.UnityClient.UI
 
             // Action menu (right)
             RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);
-            menuCard.anchorMin = new Vector2(0.58f, 0.16f);
-            menuCard.anchorMax = new Vector2(0.94f, 0.84f);
+            menuCard.anchorMin = new Vector2(0.56f, 0.10f);
+            menuCard.anchorMax = new Vector2(0.95f, 0.90f);
             menuCard.offsetMin = Vector2.zero;
             menuCard.offsetMax = Vector2.zero;
 

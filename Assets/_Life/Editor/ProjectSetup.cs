@@ -53,11 +53,11 @@ namespace Life.Editor
         {
             PlayerSettings.companyName = "LIFE Studio";
             PlayerSettings.productName = "LIFE - The Butterfly Effect";
-            PlayerSettings.bundleVersion = "1.0.1";
+            PlayerSettings.bundleVersion = "1.0.2";
 
             // Android-first Landscape ARM64 IL2CPP (GDD Section 0 & 17)
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.lifestudio.butterflyeffect");
-            PlayerSettings.Android.bundleVersionCode = 4;
+            PlayerSettings.Android.bundleVersionCode = 5;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);

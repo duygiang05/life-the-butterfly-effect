@@ -60,12 +60,57 @@ namespace Life.Application
                 {
                     return null;
                 }
+                SyncMissingCatalogNpcs(env.State);
                 _activeEnvelope = env;
                 return new GameSnapshot(_activeEnvelope.State);
             }
             finally
             {
                 _commandLock.Release();
+            }
+        }
+
+        private void SyncMissingCatalogNpcs(GameState state)
+        {
+            if (state == null || _catalog == null || _catalog.Npcs == null) return;
+            for (int i = 0; i < _catalog.Npcs.Count; i++)
+            {
+                NpcBlueprint bp = _catalog.Npcs[i];
+                if (state.FindNpc(bp.Id) != null) continue;
+                int ageOffsetQuarters = Math.Max(0, state.Player.AgeQuarters - AgeHelper.StartAgeQuarters);
+                NpcState npc = new NpcState
+                {
+                    Id = bp.Id,
+                    Name = bp.Name,
+                    Role = bp.Role,
+                    AgeQuarters = (bp.InitialAgeYears * AgeHelper.QuartersPerYear) + ageOffsetQuarters,
+                    HomeLocationId = bp.HomeLocationId,
+                    CurrentLocationId = bp.HomeLocationId,
+                    Occupation = bp.Occupation,
+                    CurrentGoal = bp.InitialGoal,
+                    Knowledge = bp.Knowledge,
+                    CareerSkill = bp.CareerSkill,
+                    Social = bp.Social,
+                    Energy = 80,
+                    Curiosity = bp.Curiosity,
+                    Persistence = bp.Persistence,
+                    LastActionSummary = bp.Name + " đang sinh sống tại " + state.World.RegionName + ".",
+                    LastUpdatedTick = state.World.CurrentTick,
+                    IsActive = true
+                };
+                state.Npcs.Add(npc);
+                state.Relationships.Add(new RelationshipEdge
+                {
+                    SourceId = state.Player.Id, TargetId = npc.Id,
+                    RelationshipType = bp.RelationshipType, Closeness = bp.InitialCloseness,
+                    Trust = bp.InitialTrust, LastInteractionTick = state.World.CurrentTick
+                });
+                state.Relationships.Add(new RelationshipEdge
+                {
+                    SourceId = npc.Id, TargetId = state.Player.Id,
+                    RelationshipType = bp.RelationshipType, Closeness = bp.InitialCloseness,
+                    Trust = bp.InitialTrust, LastInteractionTick = state.World.CurrentTick
+                });
             }
         }
 
