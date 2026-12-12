@@ -148,6 +148,7 @@ namespace Life.UnityClient.Core
                     Color c = _fadeOverlay.color;
                     c.a = 0f;
                     _fadeOverlay.color = c;
+                    _fadeOverlay.gameObject.SetActive(false);
                 }
                 IsTransitioning = false;
                 if (TransitionStateChanged != null) TransitionStateChanged.Invoke(false);
@@ -157,6 +158,7 @@ namespace Life.UnityClient.Core
         private async Task FadeAsync(float fromAlpha, float toAlpha, float duration, CancellationToken ct)
         {
             if (_fadeOverlay == null) return;
+            _fadeOverlay.gameObject.SetActive(true);
             float elapsed = 0f;
             while (elapsed < duration)
             {

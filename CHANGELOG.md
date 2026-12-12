@@ -1,5 +1,10 @@
 # Changelog — LIFE: The Butterfly Effect
 
+## [1.1.1] - 2026-12-12
+### Fixed
+- **Fixed MainMenu / Creator / HUD touch blocker (`SceneFadeCanvas` hijacking `FindFirstObjectByType<Canvas>()`):** `MainMenuController`, `CharacterCreatorController`, and `GameplayHudController` now always create their own dedicated scene-local `Canvas` with `GraphicRaycaster` instead of accidentally attaching UI into `SceneRouter`'s `SceneFadeCanvas` (which had no `GraphicRaycaster` and lived in `DontDestroyOnLoad`). Also disables `FadeOverlay` when idle (`alpha = 0`).
+- **Verified APK `v1.1.1` (`versionCode 7`):** `32.31 MB`, SHA-256 `fba5dc2b7c8181a15e51522f5d7b05aecd5bf098bb35b4efcbfec07c9f45f47e`, upgraded cleanly on ZTE Blade V50 Design preserving existing save.
+
 ## [1.1.0] - 2026-12-12
 ### Major World, 2.5D Depth, 360° Free-Roam & Guided UX Overhaul
 - **360° Continuous Free-Roam Movement (`GridMovementController.cs`):** replaced square-by-square grid stepping with smooth floating-point 360° analog joystick/WASD movement, foot-ellipse independent X/Y wall sliding (zero building walk-through), continuous A* Tap-to-Move steering, and automatic district road-gate transitions.
