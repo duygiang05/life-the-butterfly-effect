@@ -56,15 +56,13 @@ namespace Life.UnityClient.World
             if (_worldMap == null) _worldMap = FindFirstObjectByType<WorldMapController>();
             if (_worldMap == null) return;
 
-            bool isHome = string.Equals(_worldMap.MapId, "home", StringComparison.Ordinal);
+            string mapId = _worldMap.MapId;
             List<NpcState> npcs = snapshot.State.Npcs;
 
             for (int i = 0; i < npcs.Count; i++)
             {
                 NpcState npc = npcs[i];
-                bool isHomeNpc = string.Equals(npc.CurrentLocationId, "home", StringComparison.Ordinal) ||
-                                 string.Equals(npc.Role, "family", StringComparison.Ordinal);
-                bool visibleHere = isHome ? (npc.IsActive && isHomeNpc) : (npc.IsActive && !isHomeNpc);
+                bool visibleHere = npc.IsActive && ShouldNpcAppearOnMap(npc, mapId);
 
                 NpcWorldActor actor;
                 bool justCreated = false;
@@ -143,23 +141,45 @@ namespace Life.UnityClient.World
             return NpcSheets[idx % NpcSheets.Length];
         }
 
+        private static bool ShouldNpcAppearOnMap(NpcState npc, string mapId)
+        {
+            bool isFamily = string.Equals(npc.Role, "family", StringComparison.Ordinal);
+            switch (mapId)
+            {
+                case "home": return isFamily || npc.CurrentLocationId == "home";
+                case "school_interior": return npc.CurrentLocationId == "school" || npc.Id == "npc_thay_hung" || npc.Id == "npc_nam";
+                case "library_interior": return npc.CurrentLocationId == "library" || npc.Id == "npc_colan" || npc.Id == "npc_khanh";
+                case "shop_interior": return npc.CurrentLocationId == "shop" || npc.Id == "npc_thao";
+                case "workplace_interior": return npc.CurrentLocationId == "workplace" || npc.Id == "npc_chi_mai";
+                case "campus": return !isFamily && (npc.CurrentLocationId == "school" || npc.CurrentLocationId == "library");
+                case "downtown": return !isFamily && (npc.CurrentLocationId == "shop" || npc.CurrentLocationId == "workplace");
+                default: return !isFamily && (npc.CurrentLocationId == "park" || npc.CurrentLocationId == "neighborhood" || npc.CurrentLocationId == "home");
+            }
+        }
+
         private GridCoord ResolveNpcGridSpot(NpcState npc, int index)
         {
-            if (string.Equals(_worldMap.MapId, "home", StringComparison.Ordinal))
+            if (_worldMap.LogicalMap != null && _worldMap.LogicalMap.IsIndoor)
             {
-                GridCoord[] homeSpots = new GridCoord[] { new GridCoord(5, 5), new GridCoord(7, 6), new GridCoord(4, 6), new GridCoord(8, 5) };
-                return homeSpots[index % homeSpots.Length];
+                GridCoord[] roomSpots = new GridCoord[] { new GridCoord(5, 5), new GridCoord(7, 5), new GridCoord(4, 6), new GridCoord(8, 6) };
+                GridCoord rs = roomSpots[index % roomSpots.Length];
+                if (_worldMap.LogicalMap.IsWalkable(rs)) return rs;
+                GridCoord? n = AStarPathfinder.FindNearestWalkable(_worldMap.LogicalMap, rs, 4);
+                return n.HasValue ? n.Value : new GridCoord(5, 4);
             }
 
             GridCoord spot;
-            switch (npc.CurrentLocationId)
+            if (_worldMap.MapId == "campus")
             {
-                case "school": spot = new GridCoord(30, 20 + (index % 3)); break;
-                case "library": spot = new GridCoord(25 + (index % 3), 31); break;
-                case "park": spot = new GridCoord(15 + (index % 3), 31); break;
-                case "shop": spot = new GridCoord(13 + (index % 3), 9); break;
-                case "workplace": spot = new GridCoord(25 + (index % 3), 9); break;
-                default: spot = new GridCoord(18 + (index % 5), 19 + (index % 3)); break;
+                spot = npc.CurrentLocationId == "library" ? new GridCoord(24 + (index % 3), 18) : new GridCoord(9 + (index % 3), 18);
+            }
+            else if (_worldMap.MapId == "downtown")
+            {
+                spot = npc.CurrentLocationId == "workplace" ? new GridCoord(24 + (index % 3), 18) : new GridCoord(9 + (index % 3), 18);
+            }
+            else
+            {
+                spot = npc.CurrentLocationId == "park" ? new GridCoord(15 + (index % 3), 31) : new GridCoord(18 + (index % 5), 19 + (index % 3));
             }
 
             if (!_worldMap.LogicalMap.IsWalkable(spot))

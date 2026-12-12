@@ -13,11 +13,11 @@ namespace Life.UnityClient.World
         private Camera _cam;
         private Color _targetColor;
 
-        private static readonly Color SpringBg = new Color(0.79f, 0.89f, 0.83f, 1f);
-        private static readonly Color SummerBg = new Color(0.75f, 0.87f, 0.92f, 1f);
-        private static readonly Color AutumnBg = new Color(0.90f, 0.84f, 0.74f, 1f);
-        private static readonly Color WinterBg = new Color(0.80f, 0.85f, 0.90f, 1f);
-        private static readonly Color IndoorBg = new Color(0.18f, 0.15f, 0.13f, 1f);
+        private static readonly Color SpringBg = new Color(0.52f, 0.71f, 0.46f, 1f);
+        private static readonly Color SummerBg = new Color(0.48f, 0.69f, 0.45f, 1f);
+        private static readonly Color AutumnBg = new Color(0.64f, 0.66f, 0.44f, 1f);
+        private static readonly Color WinterBg = new Color(0.50f, 0.64f, 0.56f, 1f);
+        private static readonly Color IndoorBg = new Color(0.16f, 0.13f, 0.11f, 1f);
 
         private void Awake()
         {

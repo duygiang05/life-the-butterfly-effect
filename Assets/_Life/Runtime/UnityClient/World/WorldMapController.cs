@@ -24,9 +24,7 @@ namespace Life.UnityClient.World
         public void InitializeMap(string mapId)
         {
             _mapId = string.IsNullOrEmpty(mapId) ? "neighborhood" : mapId;
-            LogicalMap = string.Equals(_mapId, "home", StringComparison.Ordinal)
-                ? IsometricGridMap.CreateHomeInterior()
-                : IsometricGridMap.CreatePilotNeighborhood();
+            LogicalMap = IsometricGridMap.CreateById(_mapId);
         }
 
         public GridCoord ResolveSpawn(string spawnId)

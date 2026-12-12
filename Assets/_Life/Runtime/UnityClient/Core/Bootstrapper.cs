@@ -190,9 +190,7 @@ namespace Life.UnityClient.Core
                     return false;
                 }
                 PublishSnapshot(snap);
-                string targetScene = string.Equals(snap.State.Presentation.LocationId, "home", StringComparison.Ordinal)
-                    ? SceneIds.Home
-                    : SceneIds.Neighborhood;
+                string targetScene = SceneIds.MapIdToSceneId(snap.State.Presentation.LocationId);
                 await Router.LoadSceneAsync(targetScene, snap.State.Presentation.SpawnId, _lifetimeCts.Token);
                 return true;
             }

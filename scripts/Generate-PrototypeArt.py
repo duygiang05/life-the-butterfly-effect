@@ -79,51 +79,61 @@ def ensure_dir(p):
 
 
 def draw_hd_iso_tile(path, fill, outline, detail_kind="none", hi=None, dk=None):
-    """Draws a sharp 128x64 (128 PPU -> 1.0 x 0.5 world units) 2:1 isometric tile."""
+    """Draws a seamless, painterly 128x64 (128 PPU -> 1.0 x 0.5 world units) 2:1 isometric tile with NO ugly grid borders."""
     img = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    pts = [(64, 0), (127, 31), (64, 63), (0, 31)]
-    d.polygon(pts, fill=fill, outline=outline)
-
-    # Subtle inner sunlit bevel (upper-left highlight, lower-right shadow)
-    d.line([(64, 1), (1, 31)], fill=hi or fill, width=2)
-    d.line([(64, 1), (126, 31)], fill=hi or fill, width=1)
-    d.line([(64, 62), (126, 32)], fill=dk or outline, width=1)
+    # Slight 1px overfill on diamond eliminates hairline seams between adjacent Unity isometric tiles
+    pts = [(64, 0), (128, 32), (64, 64), (0, 32)]
+    d.polygon(pts, fill=fill)
 
     if detail_kind == "grass":
-        # Rich multi-tuft meadow texture
-        for gx, gy in [(36, 30), (64, 18), (86, 32), (56, 44), (74, 28), (48, 24), (92, 28)]:
-            d.line([(gx, gy), (gx - 2, gy - 6)], fill=hi, width=2)
-            d.line([(gx + 2, gy), (gx + 4, gy - 5)], fill=dk, width=2)
-            d.ellipse([gx - 1, gy - 2, gx + 2, gy + 1], fill=hi)
+        # Organic dappled meadow (NO dark grid outline!) with soft blades & tiny wildflowers
+        d.ellipse([26, 18, 72, 42], fill=(hi[0], hi[1], hi[2], 70))
+        d.ellipse([66, 26, 102, 46], fill=(dk[0], dk[1], dk[2], 55))
+        for gx, gy in [(36, 30), (64, 20), (88, 33), (54, 44), (76, 27)]:
+            d.line([(gx, gy), (gx - 2, gy - 5)], fill=hi, width=2)
+            d.line([(gx + 2, gy), (gx + 4, gy - 4)], fill=dk, width=2)
+        # Subtle daisy blossom accent
+        d.ellipse([48, 34, 52, 38], fill=(255, 250, 224, 210))
+        d.ellipse([82, 24, 86, 28], fill=(252, 232, 160, 190))
     elif detail_kind == "road":
-        # Subtle asphalt grain + warm painted lane dash
-        for rx, ry in [(34, 28), (50, 36), (82, 26), (94, 34), (62, 48)]:
-            d.rectangle([rx, ry, rx + 2, ry + 1], fill=dk)
-        d.polygon([(52, 24), (76, 36), (72, 39), (48, 27)], fill=(238, 232, 212, 185))
+        # Rich smooth urban asphalt with subtle aggregate and crisp warm lane markings
+        d.polygon([(64, 2), (124, 32), (64, 62), (4, 32)], fill=fill)
+        for rx, ry in [(34, 28), (52, 38), (82, 26), (94, 34), (62, 48), (44, 22)]:
+            d.ellipse([rx, ry, rx + 3, ry + 2], fill=(dk[0], dk[1], dk[2], 120))
+        d.polygon([(52, 24), (76, 36), (72, 39), (48, 27)], fill=(244, 236, 208, 210))
     elif detail_kind == "pavement":
-        # Crisp stone paver grid
-        d.line([(32, 16), (96, 47)], fill=dk, width=2)
-        d.line([(96, 16), (32, 47)], fill=dk, width=2)
-        d.line([(48, 8), (112, 39)], fill=hi, width=1)
-        d.line([(16, 24), (80, 55)], fill=hi, width=1)
+        # Warm sunlit limestone pavers with ultra-soft tonal joints
+        soft_seam = (dk[0], dk[1], dk[2], 75)
+        soft_hi = (hi[0], hi[1], hi[2], 130)
+        d.line([(32, 16), (96, 48)], fill=soft_seam, width=2)
+        d.line([(96, 16), (32, 48)], fill=soft_seam, width=2)
+        d.line([(48, 8), (112, 40)], fill=soft_hi, width=1)
+        d.line([(16, 24), (80, 56)], fill=soft_hi, width=1)
     elif detail_kind == "plaza":
-        d.polygon([(64, 8), (110, 31), (64, 54), (18, 31)], fill=hi, outline=dk)
-        d.polygon([(64, 18), (90, 31), (64, 44), (38, 31)], fill=fill, outline=dk)
+        # Ornamental sunlit sandstone courtyard tile
+        soft_dk = (dk[0], dk[1], dk[2], 95)
+        d.polygon([(64, 6), (114, 32), (64, 58), (14, 32)], fill=hi)
+        d.polygon([(64, 16), (94, 32), (64, 48), (34, 32)], fill=fill, outline=soft_dk)
+        d.ellipse([60, 29, 68, 35], fill=hi)
     elif detail_kind == "water":
-        d.polygon([(64, 4), (120, 31), (64, 58), (8, 31)], fill=fill)
-        for wx, wy in [(34, 24), (62, 18), (74, 34), (48, 40)]:
-            d.arc([wx, wy, wx + 28, wy + 10], 195, 345, fill=hi, width=2)
+        # Shimmering sunlit water with soft depth gradient & wave highlights
+        d.polygon([(64, 0), (128, 32), (64, 64), (0, 32)], fill=fill)
+        d.ellipse([22, 18, 106, 46], fill=(dk[0], dk[1], dk[2], 55))
+        for wx, wy in [(30, 22), (60, 17), (72, 34), (44, 41)]:
+            d.arc([wx, wy, wx + 30, wy + 10], 195, 345, fill=(224, 246, 255, 195), width=2)
     elif detail_kind == "wood":
-        # Warm hardwood planks
+        # Warm satin hardwood planks with soft sheen
+        d.polygon([(64, 0), (128, 32), (64, 64), (0, 32)], fill=fill)
+        plank_dk = (dk[0], dk[1], dk[2], 125)
+        plank_hi = (hi[0], hi[1], hi[2], 110)
         for off in (-24, -12, 0, 12, 24):
-            d.line([(32 + off, 16 + abs(off) // 2), (96 - abs(off) // 2, 47 - off // 2)], fill=dk, width=2)
-        d.line([(40, 26), (88, 38)], fill=hi, width=1)
+            d.line([(32 + off, 16 + abs(off) // 2), (96 - abs(off) // 2, 48 - off // 2)], fill=plank_dk, width=2)
+        d.line([(36, 26), (92, 38)], fill=plank_hi, width=2)
     elif detail_kind == "wall":
-        # Raised cozy interior wainscoting wall tile
-        d.polygon([(64, 0), (127, 31), (64, 48), (0, 31)], fill=hi, outline=outline)
-        d.polygon([(0, 31), (64, 48), (64, 63), (0, 42)], fill=fill, outline=outline)
-        d.polygon([(64, 48), (127, 31), (127, 42), (64, 63)], fill=dk, outline=outline)
+        # Clean dark architectural floor trim under standing 2.5D walls
+        d.polygon([(64, 0), (128, 32), (64, 64), (0, 32)], fill=(78, 66, 56, 255))
+        d.polygon([(64, 4), (120, 32), (64, 60), (8, 32)], fill=(96, 82, 70, 255))
     img.save(path)
 
 
@@ -141,11 +151,15 @@ def draw_hd_building(path, wall_l, wall_r, roof_hi, roof_main, door_col, awning_
     half_h = 112
     wall_h = 188 if floors == 2 else 132
 
-    # Soft directional ambient occlusion shadow
+    # Rich directional 2.5D cast shadow falling toward bottom-right for strong ground depth!
     d.polygon([
-        (cx, base_y + 18), (cx + half_w + 18, base_y - half_h + 9),
-        (cx, base_y - half_h * 2), (cx - half_w - 18, base_y - half_h + 9)
-    ], fill=(34, 47, 64, 46))
+        (cx + 12, base_y + 22), (cx + half_w + 34, base_y - half_h + 18),
+        (cx + 26, base_y - half_h * 2 + 12), (cx - half_w - 8, base_y - half_h + 12)
+    ], fill=(24, 36, 52, 68))
+    d.polygon([
+        (cx, base_y + 12), (cx + half_w + 14, base_y - half_h + 8),
+        (cx, base_y - half_h * 2), (cx - half_w - 10, base_y - half_h + 8)
+    ], fill=(24, 36, 52, 42))
 
     # Stone foundation plinth (2-tone depth)
     plinth_h = 22
@@ -663,6 +677,145 @@ def draw_fx_and_ui(ui_dir, reg_fn):
     img.save(icon_p)
     reg_fn("app_icon", icon_p, "app_icon")
 
+    # Illustrated Cozy Bird's-Eye Visual City Map (1024x540) for City Map Modal!
+    map_p = os.path.join(ui_dir, "city_map_bg.png")
+    mimg = Image.new("RGBA", (1024, 540), (222, 236, 214, 255))
+    md = ImageDraw.Draw(mimg)
+    # Soft rolling hills & meadow zones
+    md.rounded_rectangle([14, 14, 1010, 526], radius=28, fill=(176, 208, 156, 255), outline=(126, 162, 118, 255), width=6)
+    # Winding Sunburst River separating districts
+    md.polygon([(0, 390), (260, 355), (520, 415), (780, 360), (1024, 395), (1024, 455), (780, 420), (520, 475), (260, 415), (0, 450)],
+               fill=(102, 174, 210, 255))
+    md.line([(0, 405), (260, 370), (520, 430), (780, 375), (1024, 410)], fill=(182, 228, 246, 190), width=4)
+    # 3 Distinct District Platforms (Residential NW, Campus NE, Downtown South)
+    md.rounded_rectangle([42, 46, 460, 315], radius=26, fill=(238, 228, 206, 255), outline=(182, 168, 142, 255), width=4)
+    md.rounded_rectangle([540, 46, 980, 315], radius=26, fill=(226, 238, 226, 255), outline=(144, 178, 152, 255), width=4)
+    md.rounded_rectangle([240, 326, 790, 502], radius=26, fill=(232, 236, 244, 255), outline=(154, 168, 188, 255), width=4)
+    # Connecting City Boulevards & Bridges
+    md.line([(450, 180), (550, 180)], fill=(122, 129, 138, 255), width=26)
+    md.line([(450, 180), (550, 180)], fill=(244, 236, 208, 220), width=3)
+    md.line([(290, 305), (360, 355)], fill=(122, 129, 138, 255), width=24)
+    md.line([(720, 305), (660, 355)], fill=(122, 129, 138, 255), width=24)
+    # Park greenery in Residential & trees around map
+    md.ellipse([260, 74, 430, 196], fill=(120, 182, 114, 255), outline=(86, 142, 82, 255), width=3)
+    md.ellipse([300, 108, 374, 154], fill=(96, 168, 206, 255))
+    for tx, ty in [(68, 70), (484, 72), (508, 260), (950, 344), (92, 344), (848, 468), (156, 474), (618, 76)]:
+        md.ellipse([tx - 16, ty - 14, tx + 16, ty + 14], fill=(82, 142, 84, 255), outline=(44, 58, 74, 180), width=2)
+        md.ellipse([tx - 10, ty - 12, tx + 6, ty + 4], fill=(124, 184, 112, 255))
+    mimg.save(map_p)
+    reg_fn("city_map_bg", map_p, "ui_map")
+
+
+def draw_interior_walls(interiors_dir, reg_fn):
+    """
+    Generates 8 tall 2.5D Isometric Standing Interior Wall segments (128x256 at 128 PPU).
+    - NW walls slope up-right: bottom edge (0,256)->(64,224) or full tile edge (0,224)->(128,160)...
+    Exact 2:1 alignment for a 1-tile standing wall anchored at tile center (pivot 0.5, 0.08):
+      * NW wall (along y=H-1, sloping from West (0, 224) to North (64, 192), wait: 1 tile edge has dx=64, dy=32!):
+        Actually, each grid tile (x, y) has 4 diamond vertices at 128 PPU:
+        South=(64, 64), West=(0, 32), North=(64, 0), East=(128, 32).
+        - Along the upper-left wall (NW edge of tile: West(0,32) -> North(64,0)), width=64, rise=32!
+        - Putting the wall's base along West(0, 240) -> North(64, 208) AND giving it thickness on the back side
+          makes consecutive tiles along x=0..W-1 seamlessly join into a solid continuous tall standing wall!
+    """
+    ensure_dir(interiors_dir)
+
+    def make_wall(filename, side, plaster, trim, kind):
+        # 128x256 sprite, pivot=(0.5, 0.0) at bottom center (64, 256)
+        # Tile center is at (64, 224); tile diamond vertices: S(64,256), W(0,224), N(64,192), E(128,224).
+        img = Image.new("RGBA", (128, 256), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        wall_h = 166
+        cap_t = 14
+
+        if side == "nw":
+            # Front visible face sits on tile's NW edge: W(0, 224) -> N(64, 192)
+            # Extend 2px past edges so adjacent wall tiles join seamlessly with ZERO gaps
+            p_bl, p_br = (-1, 225), (65, 192)
+            p_tl, p_tr = (-1, 225 - wall_h), (65, 192 - wall_h)
+            # Soft contact shadow cast onto the indoor floor toward SE
+            d.polygon([p_bl, p_br, (84, 202), (18, 235)], fill=(34, 24, 18, 52))
+            # Main wall plaster face
+            d.polygon([p_bl, p_br, p_tr, p_tl], fill=plaster)
+            # Top wall cap thickness (angled back-left)
+            d.polygon([p_tl, p_tr, (65 - cap_t, 192 - wall_h - cap_t // 2), (-1 - cap_t, 225 - wall_h - cap_t // 2)],
+                      fill=(94, 82, 72, 255), outline=P["outline"], width=2)
+            # Wooden wainscoting lower band & baseboard
+            wain_h = 46
+            d.polygon([p_bl, p_br, (65, 192 - wain_h), (-1, 225 - wain_h)], fill=trim)
+            d.line([(-1, 225 - wain_h), (65, 192 - wain_h)], fill=P["outline"], width=2)
+            d.line([(-1, 225 - 12), (65, 192 - 12)], fill=(112, 82, 54, 255), width=4)
+            # Crown molding line
+            d.line([(-1, 225 - wall_h + 8), (65, 192 - wall_h + 8)], fill=(255, 252, 244, 190), width=3)
+
+            if kind == "window":
+                # Glowing sunlit framed window + floor sunbeam!
+                d.polygon([(8, 221), (56, 197), (96, 217), (48, 241)], fill=(255, 244, 196, 66))
+                d.polygon([(12, 160), (54, 139), (54, 78), (12, 99)], fill=(174, 222, 248, 255), outline=P["wood_dk"], width=4)
+                d.polygon([(16, 154), (50, 137), (50, 114), (16, 131)], fill=(214, 240, 255, 255))
+                d.line([(33, 149), (33, 89)], fill=P["wood_dk"], width=3)
+                d.line([(12, 129), (54, 108)], fill=P["wood_dk"], width=3)
+            elif kind == "chalkboard":
+                d.polygon([(6, 164), (60, 137), (60, 80), (6, 107)], fill=(46, 92, 68, 255), outline=P["wood_dk"], width=4)
+                d.line([(16, 122), (48, 106)], fill=(244, 244, 236, 190), width=2)
+                d.line([(16, 136), (42, 123)], fill=(244, 244, 236, 170), width=2)
+            elif kind == "shopshelf":
+                # Stocked convenience store wall shelves
+                d.polygon([(4, 218), (60, 190), (60, 82), (4, 110)], fill=(236, 224, 204, 255), outline=P["outline"], width=2)
+                for sy in (110, 140, 170):
+                    d.line([(6, sy + 24), (58, sy - 2)], fill=P["wood_dk"], width=4)
+                    for idx, col in enumerate([P["terracotta_hi"], P["gold"], P["sage_hi"], P["slate_hi"]]):
+                        bx = 10 + idx * 11
+                        by = sy + 20 - idx * 5
+                        d.rectangle([bx, by - 14, bx + 8, by], fill=col, outline=P["outline"], width=1)
+        else:
+            # NE wall sits on tile's NE edge: N(64, 192) -> E(128, 224) (slightly shaded for 2.5D corner contrast!)
+            sh = (max(0, plaster[0] - 20), max(0, plaster[1] - 18), max(0, plaster[2] - 14), 255)
+            tr_sh = (max(0, trim[0] - 18), max(0, trim[1] - 16), max(0, trim[2] - 12), 255)
+            p_bl, p_br = (63, 192), (129, 225)
+            p_tl, p_tr = (63, 192 - wall_h), (129, 225 - wall_h)
+            # Soft contact shadow cast onto the indoor floor toward SW
+            d.polygon([p_bl, p_br, (110, 235), (44, 202)], fill=(34, 24, 18, 52))
+            d.polygon([p_bl, p_br, p_tr, p_tl], fill=sh)
+            d.polygon([p_tl, p_tr, (129 + cap_t, 225 - wall_h - cap_t // 2), (63 + cap_t, 192 - wall_h - cap_t // 2)],
+                      fill=(78, 68, 60, 255), outline=P["outline"], width=2)
+            wain_h = 46
+            d.polygon([p_bl, p_br, (129, 225 - wain_h), (63, 192 - wain_h)], fill=tr_sh)
+            d.line([(63, 192 - wain_h), (129, 225 - wain_h)], fill=P["outline"], width=2)
+            d.line([(63, 192 - 12), (129, 225 - 12)], fill=(96, 68, 44, 255), width=4)
+            d.line([(63, 192 - wall_h + 8), (129, 225 - wall_h + 8)], fill=(238, 234, 226, 170), width=3)
+
+            if kind == "window":
+                d.polygon([(72, 197), (118, 220), (82, 238), (36, 215)], fill=(255, 244, 196, 52))
+                d.polygon([(74, 139), (116, 160), (116, 99), (74, 78)], fill=(156, 206, 236, 255), outline=P["wood_dk"], width=4)
+                d.line([(95, 149), (95, 89)], fill=P["wood_dk"], width=3)
+                d.line([(74, 108), (116, 129)], fill=P["wood_dk"], width=3)
+            elif kind == "bookshelf":
+                d.polygon([(68, 190), (124, 218), (124, 76), (68, 48)], fill=P["wood_dk"], outline=P["outline"], width=2)
+                for sy in (78, 110, 142, 174):
+                    d.line([(70, sy - 2), (122, sy + 24)], fill=(120, 82, 52, 255), width=4)
+                    for idx, col in enumerate([P["sage"], P["gold"], P["terracotta"], P["slate"]]):
+                        bx = 73 + idx * 11
+                        by = sy + idx * 5
+                        d.rectangle([bx, by - 16, bx + 8, by], fill=col, outline=P["outline"], width=1)
+            elif kind == "office":
+                # Modern office glass window + corkboard / clock
+                d.polygon([(72, 144), (118, 167), (118, 86), (72, 63)], fill=(196, 226, 242, 255), outline=P["slate_dk"], width=4)
+                d.line([(95, 155), (95, 74)], fill=P["slate_dk"], width=3)
+
+        out_path = os.path.join(interiors_dir, filename)
+        img.save(out_path)
+        reg_fn(os.path.splitext(filename)[0], out_path, "interior_wall")
+
+    make_wall("wall_nw_plain.png", "nw", (246, 238, 222, 255), (212, 192, 162, 255), "plain")
+    make_wall("wall_ne_plain.png", "ne", (246, 238, 222, 255), (212, 192, 162, 255), "plain")
+    make_wall("wall_nw_window.png", "nw", (246, 238, 222, 255), (212, 192, 162, 255), "window")
+    make_wall("wall_ne_window.png", "ne", (246, 238, 222, 255), (212, 192, 162, 255), "window")
+    make_wall("wall_nw_chalkboard.png", "nw", (246, 242, 224, 255), (196, 174, 142, 255), "chalkboard")
+    make_wall("wall_ne_bookshelf.png", "ne", (240, 236, 224, 255), (198, 176, 144, 255), "bookshelf")
+    make_wall("wall_nw_shopshelf.png", "nw", (250, 242, 232, 255), (206, 184, 158, 255), "shopshelf")
+    make_wall("wall_ne_office.png", "ne", (232, 240, 246, 255), (178, 196, 212, 255), "office")
+
 
 def sha256_file(path):
     h = hashlib.sha256()
@@ -676,9 +829,10 @@ def main():
     bldg_dir = os.path.join(PROTO_DIR, "Buildings")
     char_dir = os.path.join(PROTO_DIR, "Characters")
     props_dir = os.path.join(PROTO_DIR, "Props")
+    interiors_dir = os.path.join(PROTO_DIR, "Interiors")
     story_dir = os.path.join(PROTO_DIR, "Stories")
     ui_dir = os.path.join(PROTO_DIR, "UI")
-    for folder in (tiles_dir, bldg_dir, char_dir, props_dir, story_dir, ui_dir):
+    for folder in (tiles_dir, bldg_dir, char_dir, props_dir, interiors_dir, story_dir, ui_dir):
         ensure_dir(folder)
 
     generated = []
@@ -752,6 +906,7 @@ def main():
         generate_hd_character_kit(char_dir, cid, sk, hr, of, ofh, pn, pk, reg)
 
     draw_hd_props(props_dir, reg)
+    draw_interior_walls(interiors_dir, reg)
     draw_story_banners(story_dir, reg)
     draw_fx_and_ui(ui_dir, reg)
 

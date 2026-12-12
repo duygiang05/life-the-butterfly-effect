@@ -36,7 +36,8 @@ namespace Life.Editor
             {
                 "ui_card_9slice.png", "ui_button_9slice.png",
                 "ui_joystick_base.png", "ui_joystick_knob.png",
-                "fx_target_ring.png", "fx_dust_puff.png"
+                "fx_target_ring.png", "fx_dust_puff.png",
+                "city_map_bg.png"
             });
             MirrorToResources(ProtoRoot + "/Characters", ResourcesCharsDir, new string[]
             {
@@ -91,10 +92,11 @@ namespace Life.Editor
                 bool isAppIcon = path.EndsWith("app_icon.png", StringComparison.OrdinalIgnoreCase);
                 bool isWalkSheet = path.EndsWith("_sheet.png", StringComparison.OrdinalIgnoreCase);
                 bool is9Slice = path.Contains("_9slice.png");
-                bool isStoryBanner = path.Contains("/Stories/");
+                bool isStoryBanner = path.Contains("/Stories/") || path.EndsWith("city_map_bg.png", StringComparison.OrdinalIgnoreCase);
+                bool isInteriorWall = path.Contains("/Interiors/");
                 bool isBuilding = path.Contains("/Buildings/");
                 bool isPropOrChar = path.Contains("/Characters/") || path.Contains("/Props/");
-                bool isUiOnly = path.Contains("/UI/") && !path.Contains("fx_") && !path.Contains("icon_interact_marker");
+                bool isUiOnly = path.Contains("/UI/") && !path.Contains("fx_") && !path.Contains("icon_interact_marker") && !path.EndsWith("city_map_bg.png", StringComparison.OrdinalIgnoreCase);
 
                 float targetPpu = isStoryBanner ? 100f : (isUiOnly ? 64f : 128f);
 
@@ -164,10 +166,12 @@ namespace Life.Editor
                     }
                     TextureImporterSettings settings = new TextureImporterSettings();
                     importer.ReadTextureSettings(settings);
-                    // Buildings have base_y=486/512 => pivot 0.051 aligns south diamond vertex cleanly onto tile footprint!
-                    Vector2 desiredPivot = isBuilding
-                        ? new Vector2(0.5f, 0.051f)
-                        : (isPropOrChar ? new Vector2(0.5f, 0.10f) : new Vector2(0.5f, 0.5f));
+                    // Buildings have base_y=486/512 => pivot 0.051; standing interior walls anchor at exact bottom-center (0.5, 0.0)!
+                    Vector2 desiredPivot = isInteriorWall
+                        ? new Vector2(0.5f, 0.0f)
+                        : (isBuilding
+                            ? new Vector2(0.5f, 0.051f)
+                            : (isPropOrChar ? new Vector2(0.5f, 0.10f) : new Vector2(0.5f, 0.5f)));
                     Vector4 desiredBorder = is9Slice ? new Vector4(16f, 16f, 16f, 16f) : Vector4.zero;
 
                     if (settings.spriteMode != (int)SpriteImportMode.Single ||

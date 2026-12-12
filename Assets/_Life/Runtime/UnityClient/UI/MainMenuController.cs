@@ -123,12 +123,12 @@ namespace Life.UnityClient.UI
             titleVlg.childControlHeight = true;
             titleVlg.childForceExpandHeight = false;
 
-            UiTheme.CreateText(titleCard, "GameTitle", "LIFE", 96f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left);
-            UiTheme.CreateText(titleCard, "Subtitle", "THE BUTTERFLY EFFECT", 34f, UiTheme.SecondaryGold, TextAlignmentOptions.Left);
+            UiTheme.CreateText(titleCard, "GameTitle", "LIFE", 98f, UiTheme.PrimaryGreen, TextAlignmentOptions.Left, true);
+            UiTheme.CreateText(titleCard, "Subtitle", "THE BUTTERFLY EFFECT", 34f, UiTheme.GoldTextDark, TextAlignmentOptions.Left, true);
             UiTheme.CreateText(titleCard, "Tagline",
-                "Mô phỏng một đời người trong khu phố 2D Isometric ấm áp.\nMỗi lựa chọn nhỏ hôm nay có thể mở ra một cánh cửa bất ngờ nhiều năm sau.",
-                26f, UiTheme.InkText, TextAlignmentOptions.Left);
-            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản " + UnityEngine.Application.version + " (255 sự kiện • 12 NPC sống • Đồ họa HD)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left);
+                "Mô phỏng một đời người trong thành phố 2.5D Isometric ấm áp.\nDi chuyển tự do 360°, khám phá 3 khu phố & 5 tòa nhà nội thất, trải nghiệm Hiệu ứng Cánh Bướm.",
+                25f, UiTheme.InkText, TextAlignmentOptions.Left);
+            _statusText = UiTheme.CreateText(titleCard, "StatusText", "Chế độ Solo Offline • Phiên bản " + UnityEngine.Application.version + " (3 khu phố • 5 nội thất • 255 sự kiện)", 21f, UiTheme.MutedText, TextAlignmentOptions.Left, true);
 
             // Action menu (right)
             RectTransform menuCard = UiTheme.CreatePanel(_root, "MenuCard", UiTheme.PanelBg);

@@ -49,6 +49,7 @@ namespace Life.Domain.World
         public string TargetSceneId;
         public string TargetSpawnId;
         public string LocationId;
+        public bool IsSceneTransition;
         public GridCoord Position;
         public GridCoord EntryStandPosition;
     }
@@ -78,12 +79,14 @@ namespace Life.Domain.World
     }
 
     /// <summary>
-    /// Pure C# logical grid map for the 40x40 Isometric Neighborhood & 12x12 Home Interior.
-    /// Guarantees building/prop collision fidelity, deterministic layout, and BFS connectivity.
+    /// Pure C# logical grid maps for the 3-District City (Neighborhood, Campus, Downtown)
+    /// and 5 Enterable 2.5D Building Interiors (Home, School, Library, Shop, Workplace).
+    /// Zero UnityEngine dependency, C# 5 compatible.
     /// </summary>
     public sealed class IsometricGridMap
     {
         public string MapId;
+        public string InteriorTheme; // null/empty for outdoor; "home", "school", "library", "shop", "workplace"
         public int Width;
         public int Height;
         public TileKind[] Tiles;
@@ -92,6 +95,8 @@ namespace Life.Domain.World
         public List<MapPortal> Portals;
         public List<MapBuildingPlacement> Buildings;
         public List<MapPropPlacement> Props;
+
+        public bool IsIndoor { get { return !string.IsNullOrEmpty(InteriorTheme); } }
 
         public IsometricGridMap(string mapId, int width, int height)
         {
@@ -104,6 +109,31 @@ namespace Life.Domain.World
             Portals = new List<MapPortal>();
             Buildings = new List<MapBuildingPlacement>();
             Props = new List<MapPropPlacement>();
+        }
+
+        public static bool IsIndoorMapId(string mapId)
+        {
+            return string.Equals(mapId, "home", StringComparison.Ordinal) ||
+                   string.Equals(mapId, "school_interior", StringComparison.Ordinal) ||
+                   string.Equals(mapId, "library_interior", StringComparison.Ordinal) ||
+                   string.Equals(mapId, "shop_interior", StringComparison.Ordinal) ||
+                   string.Equals(mapId, "workplace_interior", StringComparison.Ordinal);
+        }
+
+        public static IsometricGridMap CreateById(string mapId)
+        {
+            if (string.IsNullOrEmpty(mapId)) return CreatePilotNeighborhood();
+            switch (mapId)
+            {
+                case "campus": return CreateCampusDistrict();
+                case "downtown": return CreateDowntownDistrict();
+                case "home": return CreateHomeInterior();
+                case "school_interior": return CreateSchoolInterior();
+                case "library_interior": return CreateLibraryInterior();
+                case "shop_interior": return CreateShopInterior();
+                case "workplace_interior": return CreateWorkplaceInterior();
+                default: return CreatePilotNeighborhood();
+            }
         }
 
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
@@ -139,129 +169,355 @@ namespace Life.Domain.World
         }
 
         /// <summary>
-        /// Builds the deterministic 40x40 Neighborhood map where every 512x512 HD building sits
-        /// strictly inside its exact 4x4 blocked footprint and every solid prop is blocked.
+        /// District 1 (40x40): Khu Dân Cư Nắng Mới — Home (enterable), Park & Pond, Cozy Cafe, Neighbor Houses,
+        /// plus road transitions to Campus (East) and Downtown (South).
         /// </summary>
         public static IsometricGridMap CreatePilotNeighborhood()
         {
             IsometricGridMap map = new IsometricGridMap("neighborhood", 40, 40);
             map.FillRect(0, 0, 40, 40, TileKind.Grass, false);
+            AddBorderTrees(map);
 
-            // Outer border trees
-            for (int i = 0; i < 40; i++)
-            {
-                map.SetTile(i, 0, TileKind.TreeObstacle, true);
-                map.SetTile(i, 39, TileKind.TreeObstacle, true);
-                map.SetTile(0, i, TileKind.TreeObstacle, true);
-                map.SetTile(39, i, TileKind.TreeObstacle, true);
-            }
-
-            // Main avenues & ring connectors
+            // Main boulevards & walking loops
             map.FillRect(2, 19, 36, 3, TileKind.Road, false);
             map.FillRect(19, 2, 3, 36, TileKind.Road, false);
             map.FillRect(29, 8, 2, 24, TileKind.Pavement, false);
             map.FillRect(10, 30, 21, 2, TileKind.Pavement, false);
             map.FillRect(10, 9, 21, 2, TileKind.Pavement, false);
 
-            // Central Plaza (16..24, 16..24)
+            // Central Community Plaza
             map.FillRect(16, 16, 9, 9, TileKind.Plaza, false);
             map.Spawns["square_center"] = new GridCoord(20, 20);
 
-            // 1. Home (exact 4x4 blocked: x=5..8, y=23..26, pavement apron around, door at (8,22))
+            // 1. Player Home (enterable -> Home scene!)
             map.FillRect(4, 22, 6, 6, TileKind.Pavement, false);
-            PlaceBuilding(map, "home", "Nhà của bạn", "Home", "inside_door",
+            PlaceBuilding(map, "home", "Vào Nhà của bạn", "Home", "inside_door", true,
                 "Assets/_Life/Art/Prototype/Buildings/bldg_home.png", 5, 23, 4, 4, new GridCoord(8, 22));
             map.Spawns["home_door"] = new GridCoord(8, 21);
 
-            // 2. Park (North-Center: grass x=10..18, y=32..37, pond x=10..12 y=34..35, Gazebo exact 4x4 blocked x=14..17 y=33..36)
+            // 2. Green Park & Pond & Gazebo
             map.FillRect(10, 32, 9, 6, TileKind.ParkGrass, false);
             map.FillRect(10, 34, 3, 2, TileKind.Water, true);
-            PlaceBuilding(map, "park", "Công viên xanh", "Neighborhood", "park_entry",
+            PlaceBuilding(map, "park", "Công viên xanh", "Neighborhood", "park_entry", false,
                 "Assets/_Life/Art/Prototype/Buildings/bldg_park_gazebo.png", 14, 33, 4, 4, new GridCoord(15, 32));
             map.Spawns["park_entry"] = new GridCoord(15, 31);
 
-            // 3. Library (North-East: exact 4x4 blocked x=24..27, y=33..36, door at (26,32))
+            // 3. Cozy Neighbor Houses & Café (gives rich lived-in city density!)
             map.FillRect(23, 32, 6, 6, TileKind.Pavement, false);
-            PlaceBuilding(map, "library", "Thư viện cộng đồng", "Neighborhood", "library_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_library.png", 24, 33, 4, 4, new GridCoord(26, 32));
-            map.Spawns["library_entry"] = new GridCoord(26, 31);
+            PlaceBuilding(map, "cafe_corner", "Quán Cà phê Góc phố", "Neighborhood", "square_center", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_cafe.png", 24, 33, 4, 4, new GridCoord(26, 32));
 
-            // 4. School (East: exact 4x4 blocked x=32..35, y=23..26, door at (32,22))
             map.FillRect(31, 22, 6, 6, TileKind.Pavement, false);
-            PlaceBuilding(map, "school", "Trường học khu phố", "Neighborhood", "school_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_school.png", 32, 23, 4, 4, new GridCoord(32, 22));
+            PlaceBuilding(map, "neighbor_east", "Nhà hàng xóm Nam & Linh", "Neighborhood", "school_entry", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_house_a.png", 32, 23, 4, 4, new GridCoord(32, 22));
             map.Spawns["school_entry"] = new GridCoord(31, 21);
 
-            // 5. Shop (South-Center: exact 4x4 blocked x=12..15, y=11..14, front SE door at (14,10) facing clear pavement!)
             map.FillRect(11, 10, 6, 6, TileKind.Pavement, false);
-            PlaceBuilding(map, "shop", "Cửa hàng tiện lợi", "Neighborhood", "shop_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", 12, 11, 4, 4, new GridCoord(14, 10));
+            PlaceBuilding(map, "neighbor_south", "Nhà Cô Lan & Vườn hoa", "Neighborhood", "shop_entry", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_house_b.png", 12, 11, 4, 4, new GridCoord(14, 10));
             map.Spawns["shop_entry"] = new GridCoord(14, 9);
 
-            // 6. Workplace (South-East: exact 4x4 blocked x=24..27, y=11..14, front SE door at (26,10) facing clear pavement!)
             map.FillRect(23, 10, 6, 6, TileKind.Pavement, false);
-            PlaceBuilding(map, "workplace", "Trung tâm việc làm", "Neighborhood", "workplace_entry",
-                "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", 24, 11, 4, 4, new GridCoord(26, 10));
+            PlaceBuilding(map, "community_garden", "Vườn Rau Cộng đồng", "Neighborhood", "workplace_entry", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_farm.png", 24, 11, 4, 4, new GridCoord(26, 10));
             map.Spawns["workplace_entry"] = new GridCoord(26, 9);
+            map.Spawns["library_entry"] = new GridCoord(26, 31);
 
-            // Decorative blocked props (Lamps, Benches, Flowerbeds) — never placed on roads or doorways
-            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 17), true, 500);
-            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 17), true, 500);
-            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(15, 24), true, 500);
-            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(25, 24), true, 500);
-            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(17, 23), true, 500);
-            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(23, 23), true, 500);
-            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(17, 17), true, 495);
-            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(23, 17), true, 495);
-            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(11, 22), true, 495);
+            // District Road Gates (walkable scene transitions!)
+            AddRoadGate(map, "gate_to_campus", "Sang Khu Học Xá →", "Campus", "from_neighborhood", "campus", new GridCoord(37, 20), new GridCoord(36, 20));
+            map.Spawns["from_campus"] = new GridCoord(35, 20);
 
-            // Inner neighborhood trees (blocked!)
-            GridCoord[] trees = new GridCoord[]
+            AddRoadGate(map, "gate_to_downtown", "Sang Trung Tâm Thương Mại →", "Downtown", "from_neighborhood", "downtown", new GridCoord(20, 3), new GridCoord(20, 4));
+            map.Spawns["from_downtown"] = new GridCoord(20, 5);
+
+            // Cozy plaza props
+            AddPlazaProps(map, 15, 25, 17, 24);
+            ScatterGrassTrees(map, new GridCoord[]
             {
                 new GridCoord(3, 15), new GridCoord(6, 15), new GridCoord(12, 26),
                 new GridCoord(25, 25), new GridCoord(34, 14), new GridCoord(6, 33),
-                new GridCoord(32, 33), new GridCoord(6, 6), new GridCoord(34, 6)
-            };
-            for (int i = 0; i < trees.Length; i++)
-            {
-                if (map.IsWalkable(trees[i]) && map.GetTile(trees[i].X, trees[i].Y) == TileKind.Grass)
-                {
-                    map.SetTile(trees[i].X, trees[i].Y, TileKind.TreeObstacle, true);
-                }
-            }
+                new GridCoord(32, 33), new GridCoord(6, 6), new GridCoord(34, 6),
+                new GridCoord(4, 29), new GridCoord(8, 35), new GridCoord(35, 31)
+            });
 
             return map;
         }
 
         /// <summary>
-        /// Builds the deterministic 12x12 Home Interior map with blocked furniture and exit portal.
+        /// District 2 (36x36): Khu Học Xá & Tri Thức — School (enterable -> SchoolInterior),
+        /// Community Library (enterable -> LibraryInterior), Study Café, Sports Courtyard,
+        /// plus road transitions to Neighborhood (West) and Downtown (South).
         /// </summary>
-        public static IsometricGridMap CreateHomeInterior()
+        public static IsometricGridMap CreateCampusDistrict()
         {
-            IsometricGridMap map = new IsometricGridMap("home", 12, 12);
-            map.FillRect(0, 0, 12, 12, TileKind.Wall, true);
-            map.FillRect(1, 1, 10, 10, TileKind.FloorWood, false);
+            IsometricGridMap map = new IsometricGridMap("campus", 36, 36);
+            map.FillRect(0, 0, 36, 36, TileKind.Grass, false);
+            AddBorderTrees(map);
 
-            // Cozy rug (walkable, rendered beneath characters)
-            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), false, -350);
-            // Blocked interior furniture
-            PlaceProp(map, "StudyDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(2, 9), true, 500);
-            PlaceProp(map, "Bookshelf", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(4, 9), true, 500);
-            PlaceProp(map, "CozyBed", "Assets/_Life/Art/Prototype/Props/prop_bed.png", new GridCoord(8, 9), true, 500);
+            map.FillRect(2, 16, 32, 3, TileKind.Road, false);
+            map.FillRect(16, 2, 3, 32, TileKind.Road, false);
+            map.FillRect(8, 25, 20, 2, TileKind.Pavement, false);
+            map.FillRect(8, 9, 20, 2, TileKind.Pavement, false);
+            map.FillRect(13, 13, 9, 9, TileKind.Plaza, false);
+            map.Spawns["campus_center"] = new GridCoord(17, 17);
 
-            map.Spawns["inside_door"] = new GridCoord(6, 2);
-            map.Portals.Add(new MapPortal
+            // 1. School (ENTERABLE -> SchoolInterior!)
+            map.FillRect(6, 20, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "school", "Vào Trường học Khu phố", "SchoolInterior", "inside_door", true,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_school.png", 7, 21, 4, 4, new GridCoord(9, 20));
+            map.Spawns["school_door"] = new GridCoord(9, 19);
+
+            // 2. Community Library (ENTERABLE -> LibraryInterior!)
+            map.FillRect(22, 20, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "library", "Vào Thư viện Cộng đồng", "LibraryInterior", "inside_door", true,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_library.png", 23, 21, 4, 4, new GridCoord(25, 20));
+            map.Spawns["library_door"] = new GridCoord(25, 19);
+
+            // 3. Science Park & Study Café
+            map.FillRect(13, 27, 9, 6, TileKind.ParkGrass, false);
+            PlaceBuilding(map, "campus_gazebo", "Vườn Tri thức", "Campus", "campus_center", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_park_gazebo.png", 15, 28, 4, 4, new GridCoord(17, 27));
+
+            map.FillRect(22, 10, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "study_cafe", "Cà phê Sách Học xá", "Campus", "campus_center", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_cafe.png", 23, 11, 4, 4, new GridCoord(25, 10));
+
+            // District Road Gates
+            AddRoadGate(map, "gate_to_neighborhood", "← Về Khu Dân Cư", "Neighborhood", "from_campus", "neighborhood", new GridCoord(3, 17), new GridCoord(4, 17));
+            map.Spawns["from_neighborhood"] = new GridCoord(5, 17);
+
+            AddRoadGate(map, "gate_to_downtown", "Sang Trung Tâm Thương Mại →", "Downtown", "from_campus", "downtown", new GridCoord(17, 3), new GridCoord(17, 4));
+            map.Spawns["from_downtown"] = new GridCoord(17, 5);
+
+            AddPlazaProps(map, 12, 22, 14, 21);
+            ScatterGrassTrees(map, new GridCoord[]
             {
-                PortalId = "portal_exit_home",
-                Label = "Ra khu phố",
-                TargetSceneId = "Neighborhood",
-                TargetSpawnId = "home_door",
-                LocationId = "neighborhood",
-                Position = new GridCoord(6, 1),
-                EntryStandPosition = new GridCoord(6, 2)
+                new GridCoord(5, 8), new GridCoord(8, 12), new GridCoord(10, 29),
+                new GridCoord(26, 29), new GridCoord(30, 12), new GridCoord(30, 26),
+                new GridCoord(5, 28), new GridCoord(12, 6), new GridCoord(26, 6)
             });
 
             return map;
+        }
+
+        /// <summary>
+        /// District 3 (36x36): Trung Tâm Thương Mại & Sự Nghiệp — Shop (enterable -> ShopInterior),
+        /// Workplace / Career Hub (enterable -> WorkplaceInterior), Open Market, Health Clinic,
+        /// plus road transitions to Neighborhood (North) and Campus (East).
+        /// </summary>
+        public static IsometricGridMap CreateDowntownDistrict()
+        {
+            IsometricGridMap map = new IsometricGridMap("downtown", 36, 36);
+            map.FillRect(0, 0, 36, 36, TileKind.Grass, false);
+            AddBorderTrees(map);
+
+            map.FillRect(2, 16, 32, 3, TileKind.Road, false);
+            map.FillRect(16, 2, 3, 32, TileKind.Road, false);
+            map.FillRect(8, 25, 20, 2, TileKind.Pavement, false);
+            map.FillRect(8, 9, 20, 2, TileKind.Pavement, false);
+            map.FillRect(13, 13, 9, 9, TileKind.Plaza, false);
+            map.FillRect(16, 16, 3, 3, TileKind.Water, true); // Central decorative fountain pool
+            map.Spawns["downtown_center"] = new GridCoord(15, 15);
+
+            // 1. Convenience & Lifestyle Shop (ENTERABLE -> ShopInterior!)
+            map.FillRect(6, 20, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "shop", "Vào Cửa hàng Tiện lợi", "ShopInterior", "inside_door", true,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_shop.png", 7, 21, 4, 4, new GridCoord(9, 20));
+            map.Spawns["shop_door"] = new GridCoord(9, 19);
+
+            // 2. Workplace / Career Hub (ENTERABLE -> WorkplaceInterior!)
+            map.FillRect(22, 20, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "workplace", "Vào Trung tâm Việc làm", "WorkplaceInterior", "inside_door", true,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_workplace.png", 23, 21, 4, 4, new GridCoord(25, 20));
+            map.Spawns["workplace_door"] = new GridCoord(25, 19);
+
+            // 3. Weekend Market & Health Clinic landmarks
+            map.FillRect(6, 10, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "market", "Chợ Cuối tuần Phố Mới", "Downtown", "downtown_center", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_market.png", 7, 11, 4, 4, new GridCoord(9, 10));
+
+            map.FillRect(22, 10, 6, 6, TileKind.Pavement, false);
+            PlaceBuilding(map, "clinic", "Trạm Y tế & Chăm sóc Sức khỏe", "Downtown", "downtown_center", false,
+                "Assets/_Life/Art/Prototype/Buildings/bldg_hospital.png", 23, 11, 4, 4, new GridCoord(25, 10));
+
+            // District Road Gates
+            AddRoadGate(map, "gate_to_neighborhood", "↑ Về Khu Dân Cư", "Neighborhood", "from_downtown", "neighborhood", new GridCoord(17, 32), new GridCoord(17, 31));
+            map.Spawns["from_neighborhood"] = new GridCoord(17, 30);
+
+            AddRoadGate(map, "gate_to_campus", "Sang Khu Học Xá →", "Campus", "from_downtown", "campus", new GridCoord(32, 17), new GridCoord(31, 17));
+            map.Spawns["from_campus"] = new GridCoord(30, 17);
+
+            AddPlazaProps(map, 12, 22, 14, 21);
+            ScatterGrassTrees(map, new GridCoord[]
+            {
+                new GridCoord(5, 6), new GridCoord(11, 6), new GridCoord(26, 6),
+                new GridCoord(30, 10), new GridCoord(30, 26), new GridCoord(5, 29),
+                new GridCoord(11, 30), new GridCoord(26, 30)
+            });
+
+            return map;
+        }
+
+        // =====================================================================
+        // 5 ENTERABLE 2.5D BUILDING INTERIORS (each with standing walls & furniture!)
+        // =====================================================================
+        public static IsometricGridMap CreateHomeInterior()
+        {
+            IsometricGridMap map = CreateRoomBase("home", "home", "Neighborhood", "home_door", "Ra Khu Dân Cư", "neighborhood");
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), false, -350);
+            PlaceProp(map, "StudyDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(2, 9), true, 500);
+            PlaceProp(map, "Bookshelf", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(4, 9), true, 500);
+            PlaceProp(map, "CozyBed", "Assets/_Life/Art/Prototype/Props/prop_bed.png", new GridCoord(8, 9), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(9, 7), true, 500);
+            // In-room interactive activity station at study desk
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "station_home_act", Label = "Nghỉ ngơi & Tự học tại nhà",
+                TargetSceneId = "Home", TargetSpawnId = "inside_door", LocationId = "home", IsSceneTransition = false,
+                Position = new GridCoord(3, 8), EntryStandPosition = new GridCoord(3, 8)
+            });
+            return map;
+        }
+
+        public static IsometricGridMap CreateSchoolInterior()
+        {
+            IsometricGridMap map = CreateRoomBase("school_interior", "school", "Campus", "school_door", "Ra Khu Học Xá", "campus");
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 8), false, -350);
+            PlaceProp(map, "TeacherDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(6, 9), true, 500);
+            PlaceProp(map, "StudentDesk1", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(3, 6), true, 500);
+            PlaceProp(map, "StudentDesk2", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(8, 6), true, 500);
+            PlaceProp(map, "Bookshelf", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(9, 9), true, 500);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "station_school_act", Label = "Học tập & CLB Trường học",
+                TargetSceneId = "SchoolInterior", TargetSpawnId = "inside_door", LocationId = "school", IsSceneTransition = false,
+                Position = new GridCoord(6, 7), EntryStandPosition = new GridCoord(6, 7)
+            });
+            return map;
+        }
+
+        public static IsometricGridMap CreateLibraryInterior()
+        {
+            IsometricGridMap map = CreateRoomBase("library_interior", "library", "Campus", "library_door", "Ra Khu Học Xá", "campus");
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), false, -350);
+            PlaceProp(map, "Shelf1", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(2, 9), true, 500);
+            PlaceProp(map, "Shelf2", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(4, 9), true, 500);
+            PlaceProp(map, "Shelf3", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(8, 9), true, 500);
+            PlaceProp(map, "ReadingDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(6, 6), true, 500);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "station_library_act", Label = "Đọc sách & Hỏi Cô Lan",
+                TargetSceneId = "LibraryInterior", TargetSpawnId = "inside_door", LocationId = "library", IsSceneTransition = false,
+                Position = new GridCoord(6, 5), EntryStandPosition = new GridCoord(6, 5)
+            });
+            return map;
+        }
+
+        public static IsometricGridMap CreateShopInterior()
+        {
+            IsometricGridMap map = CreateRoomBase("shop_interior", "shop", "Downtown", "shop_door", "Ra Trung Tâm Thương Mại", "downtown");
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 3), false, -350);
+            PlaceProp(map, "Counter", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(6, 9), true, 500);
+            PlaceProp(map, "Display1", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(2, 7), true, 500);
+            PlaceProp(map, "Display2", "Assets/_Life/Art/Prototype/Props/prop_bookshelf.png", new GridCoord(9, 7), true, 500);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "station_shop_act", Label = "Mở Quầy Cửa hàng & Mua sắm",
+                TargetSceneId = "ShopInterior", TargetSpawnId = "inside_door", LocationId = "shop", IsSceneTransition = false,
+                Position = new GridCoord(6, 8), EntryStandPosition = new GridCoord(6, 8)
+            });
+            return map;
+        }
+
+        public static IsometricGridMap CreateWorkplaceInterior()
+        {
+            IsometricGridMap map = CreateRoomBase("workplace_interior", "workplace", "Downtown", "workplace_door", "Ra Trung Tâm Thương Mại", "downtown");
+            PlaceProp(map, "Rug", "Assets/_Life/Art/Prototype/Props/prop_rug.png", new GridCoord(6, 5), false, -350);
+            PlaceProp(map, "Workstation1", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(3, 9), true, 500);
+            PlaceProp(map, "Workstation2", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(8, 9), true, 500);
+            PlaceProp(map, "MeetingDesk", "Assets/_Life/Art/Prototype/Props/prop_desk.png", new GridCoord(6, 6), true, 500);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "station_workplace_act", Label = "Hồ sơ Nghề nghiệp & Dự án",
+                TargetSceneId = "WorkplaceInterior", TargetSpawnId = "inside_door", LocationId = "workplace", IsSceneTransition = false,
+                Position = new GridCoord(6, 5), EntryStandPosition = new GridCoord(6, 5)
+            });
+            return map;
+        }
+
+        private static IsometricGridMap CreateRoomBase(string mapId, string theme, string exitScene, string exitSpawn, string exitLabel, string exitLocId)
+        {
+            IsometricGridMap map = new IsometricGridMap(mapId, 12, 12);
+            map.InteriorTheme = theme;
+            map.FillRect(0, 0, 12, 12, TileKind.Wall, true);
+            map.FillRect(1, 1, 10, 10, TileKind.FloorWood, false);
+            map.Spawns["inside_door"] = new GridCoord(6, 2);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = "portal_exit_" + mapId,
+                Label = exitLabel,
+                TargetSceneId = exitScene,
+                TargetSpawnId = exitSpawn,
+                LocationId = exitLocId,
+                IsSceneTransition = true,
+                Position = new GridCoord(6, 1),
+                EntryStandPosition = new GridCoord(6, 2)
+            });
+            return map;
+        }
+
+        private static void AddBorderTrees(IsometricGridMap map)
+        {
+            for (int i = 0; i < map.Width; i++)
+            {
+                map.SetTile(i, 0, TileKind.TreeObstacle, true);
+                map.SetTile(i, map.Height - 1, TileKind.TreeObstacle, true);
+            }
+            for (int j = 0; j < map.Height; j++)
+            {
+                map.SetTile(0, j, TileKind.TreeObstacle, true);
+                map.SetTile(map.Width - 1, j, TileKind.TreeObstacle, true);
+            }
+        }
+
+        private static void AddRoadGate(IsometricGridMap map, string id, string label, string targetScene, string targetSpawn, string targetLocId, GridCoord pos, GridCoord standPos)
+        {
+            map.SetTile(pos.X, pos.Y, TileKind.Road, false);
+            map.SetTile(standPos.X, standPos.Y, TileKind.Road, false);
+            map.Portals.Add(new MapPortal
+            {
+                PortalId = id,
+                Label = label,
+                TargetSceneId = targetScene,
+                TargetSpawnId = targetSpawn,
+                LocationId = targetLocId,
+                IsSceneTransition = true,
+                Position = pos,
+                EntryStandPosition = standPos
+            });
+        }
+
+        private static void AddPlazaProps(IsometricGridMap map, int xL, int xR, int yB, int yT)
+        {
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(xL, yB), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(xR, yB), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(xL, yT), true, 500);
+            PlaceProp(map, "Lamp", "Assets/_Life/Art/Prototype/Props/prop_lamp.png", new GridCoord(xR, yT), true, 500);
+            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(xL + 2, yT - 1), true, 500);
+            PlaceProp(map, "Bench", "Assets/_Life/Art/Prototype/Props/prop_bench.png", new GridCoord(xR - 2, yT - 1), true, 500);
+            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(xL + 2, yB), true, 495);
+            PlaceProp(map, "Flower", "Assets/_Life/Art/Prototype/Props/prop_flowerbed.png", new GridCoord(xR - 2, yB), true, 495);
+        }
+
+        private static void ScatterGrassTrees(IsometricGridMap map, GridCoord[] coords)
+        {
+            for (int i = 0; i < coords.Length; i++)
+            {
+                if (map.IsWalkable(coords[i]) && map.GetTile(coords[i].X, coords[i].Y) == TileKind.Grass)
+                {
+                    map.SetTile(coords[i].X, coords[i].Y, TileKind.TreeObstacle, true);
+                }
+            }
         }
 
         private static void PlaceBuilding(
@@ -270,6 +526,7 @@ namespace Life.Domain.World
             string label,
             string targetSceneId,
             string targetSpawnId,
+            bool isSceneTransition,
             string spritePath,
             int x0, int y0, int w, int h,
             GridCoord doorPos)
@@ -293,6 +550,7 @@ namespace Life.Domain.World
                 TargetSceneId = targetSceneId,
                 TargetSpawnId = targetSpawnId,
                 LocationId = locationId,
+                IsSceneTransition = isSceneTransition,
                 Position = doorPos,
                 EntryStandPosition = doorPos
             });
@@ -316,10 +574,8 @@ namespace Life.Domain.World
     {
         private static readonly GridCoord[] Directions = new GridCoord[]
         {
-            new GridCoord(0, 1),
-            new GridCoord(1, 0),
-            new GridCoord(0, -1),
-            new GridCoord(-1, 0)
+            new GridCoord(0, 1), new GridCoord(1, 0),
+            new GridCoord(0, -1), new GridCoord(-1, 0)
         };
 
         public static List<GridCoord> FindPath(IsometricGridMap map, GridCoord start, GridCoord goal, bool allowNearestWalkable)
@@ -436,7 +692,6 @@ namespace Life.Domain.World
                 return false;
             }
 
-            // Also verify EVERY building footprint tile is strictly blocked (prevents walk-through regressions!)
             for (int b = 0; b < map.Buildings.Count; b++)
             {
                 MapBuildingPlacement bp = map.Buildings[b];

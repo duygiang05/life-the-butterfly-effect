@@ -669,9 +669,24 @@ namespace Life.Tests.StandaloneRunner
                 }
             }
 
-            IsometricGridMap home = IsometricGridMap.CreateHomeInterior();
-            bool homeConnected = MapConnectivityValidator.AreAllPortalsConnected(home, home.Spawns["inside_door"], out unreachable);
-            AssertEx.IsTrue(homeConnected, "Home interior exit portal reachable");
+            // Validate ALL 8 City Districts & Enterable Building Interiors (zero walk-through + 100% portal connectivity)
+            string[] allMaps = new string[]
+            {
+                "neighborhood", "campus", "downtown",
+                "home", "school_interior", "library_interior", "shop_interior", "workplace_interior"
+            };
+            for (int m = 0; m < allMaps.Length; m++)
+            {
+                IsometricGridMap gm = IsometricGridMap.CreateById(allMaps[m]);
+                GridCoord origin = new GridCoord(gm.Width / 2, gm.Height / 2);
+                foreach (KeyValuePair<string, GridCoord> sp in gm.Spawns)
+                {
+                    if (gm.IsWalkable(sp.Value)) { origin = sp.Value; break; }
+                }
+                List<string> unreach;
+                bool ok = MapConnectivityValidator.AreAllPortalsConnected(gm, origin, out unreach);
+                AssertEx.IsTrue(ok, "Map " + allMaps[m] + " connected & zero walk-through. Errors: " + string.Join(",", unreach.ToArray()));
+            }
         }
 
         private static void Test_M2_EducationCareerBiography()

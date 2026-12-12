@@ -5,18 +5,20 @@ using UnityEngine.InputSystem;
 namespace Life.UnityClient.World
 {
     /// <summary>
-    /// Smooth orthographic follow camera with zoom limits and map bounds clamping (GDD 8.2).
+    /// Smooth orthographic follow camera with viewport-aware map bounds clamping so outdoor maps
+    /// NEVER expose empty background void around the edges on ultrawide Android screens (20:9 / 16:9).
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class IsometricCameraController : MonoBehaviour
     {
         [SerializeField] private Transform _target;
-        [SerializeField] private float _smoothTime = 0.18f;
-        [SerializeField] private float _minOrthoSize = 3.2f;
-        [SerializeField] private float _maxOrthoSize = 7.2f;
-        [SerializeField] private float _defaultOrthoSize = 4.8f;
-        [SerializeField] private Vector2 _boundsMin = new Vector2(-22f, -2f);
-        [SerializeField] private Vector2 _boundsMax = new Vector2(22f, 22f);
+        [SerializeField] private float _smoothTime = 0.14f;
+        [SerializeField] private float _minOrthoSize = 2.8f;
+        [SerializeField] private float _maxOrthoSize = 6.2f;
+        [SerializeField] private float _defaultOrthoSize = 4.2f;
+        [SerializeField] private Vector2 _boundsMin = new Vector2(-14f, 4f);
+        [SerializeField] private Vector2 _boundsMax = new Vector2(14f, 16f);
+        [SerializeField] private bool _clampByViewport = true;
 
         private Camera _cam;
         private Vector3 _velocity;
@@ -79,9 +81,28 @@ namespace Life.UnityClient.World
 
         private Vector3 ClampPos(Vector3 pos)
         {
+            float minX = _boundsMin.x;
+            float maxX = _boundsMax.x;
+            float minY = _boundsMin.y;
+            float maxY = _boundsMax.y;
+
+            if (_clampByViewport && _cam != null)
+            {
+                float halfH = _cam.orthographicSize;
+                float halfW = halfH * _cam.aspect;
+                float effMinX = minX + halfW;
+                float effMaxX = maxX - halfW;
+                float effMinY = minY + halfH;
+                float effMaxY = maxY - halfH;
+
+                float cx = (effMinX <= effMaxX) ? Mathf.Clamp(pos.x, effMinX, effMaxX) : ((minX + maxX) * 0.5f);
+                float cy = (effMinY <= effMaxY) ? Mathf.Clamp(pos.y, effMinY, effMaxY) : ((minY + maxY) * 0.5f);
+                return new Vector3(cx, cy, -10f);
+            }
+
             return new Vector3(
-                Mathf.Clamp(pos.x, _boundsMin.x, _boundsMax.x),
-                Mathf.Clamp(pos.y, _boundsMin.y, _boundsMax.y),
+                Mathf.Clamp(pos.x, minX, maxX),
+                Mathf.Clamp(pos.y, minY, maxY),
                 -10f);
         }
     }

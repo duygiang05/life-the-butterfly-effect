@@ -18,7 +18,25 @@ EditorBuildSettings:
     path: Assets/_Life/Generated/Scenes/Neighborhood.unity
     guid: e6151f5350e65334e8a1c0e7f7e17a81
   - enabled: 1
+    path: Assets/_Life/Generated/Scenes/Campus.unity
+    guid: 05a352e7bb70f8445b4b1430000f77b0
+  - enabled: 1
+    path: Assets/_Life/Generated/Scenes/Downtown.unity
+    guid: 8061877b278b22a46989f841ae918707
+  - enabled: 1
     path: Assets/_Life/Generated/Scenes/Home.unity
     guid: 96720309f3cfebe47b9bc8d86dcfda51
+  - enabled: 1
+    path: Assets/_Life/Generated/Scenes/SchoolInterior.unity
+    guid: 0a938fcbe8bb3b44aac241784a9df9f8
+  - enabled: 1
+    path: Assets/_Life/Generated/Scenes/LibraryInterior.unity
+    guid: d537da06642c50d4f9b71d82f7048cce
+  - enabled: 1
+    path: Assets/_Life/Generated/Scenes/ShopInterior.unity
+    guid: 500240c79f2b6d94694caeb97bedf82a
+  - enabled: 1
+    path: Assets/_Life/Generated/Scenes/WorkplaceInterior.unity
+    guid: c195c2d314fe35e42be6df80ff2e243b
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -17,7 +17,7 @@ namespace Life.Editor
     {
         public const string EventSystemPrefabPath = ProjectSetup.PrefabsDir + "/LifeEventSystem.prefab";
         public const string TmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
-        public const string SourceFontPath = "Assets/_Life/Art/Fonts/Inter-Regular.ttf";
+        public const string SourceFontPath = "Assets/_Life/Art/Fonts/Inter-SemiBold.ttf";
         public const string VietnameseFontAssetPath = "Assets/Resources/Fonts/LifeVietnameseFont.asset";
 
         [MenuItem("LIFE/5. Build UI Prefabs & TMP Vietnamese Font")]
@@ -70,7 +70,8 @@ namespace Life.Editor
         private static TMP_FontAsset EnsureVietnameseFontAsset()
         {
             TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(VietnameseFontAssetPath);
-            if (existing != null && existing.material != null && existing.atlasTexture != null)
+            if (existing != null && existing.material != null && existing.atlasTexture != null &&
+                existing.sourceFontFile != null && existing.sourceFontFile.name.Contains("SemiBold"))
             {
                 return existing;
             }
@@ -83,11 +84,11 @@ namespace Life.Editor
 
             TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
                 sourceFont,
-                48,
-                5,
+                64,
+                7,
                 GlyphRenderMode.SDFAA,
-                1024,
-                1024,
+                2048,
+                2048,
                 AtlasPopulationMode.Dynamic,
                 true);
 
@@ -104,7 +105,7 @@ namespace Life.Editor
                 "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúý" +
                 "ĂăĐđĨĩŨũƠơƯư" +
                 "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ" +
-                "₫•●○—–…→";
+                "₫•●○—–…→★✓📍🏠";
             fontAsset.TryAddCharacters(seedChars);
 
             if (File.Exists(VietnameseFontAssetPath))

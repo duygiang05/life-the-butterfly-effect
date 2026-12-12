@@ -1,5 +1,17 @@
 # Changelog — LIFE: The Butterfly Effect
 
+## [1.1.0] - 2026-12-12
+### Major World, 2.5D Depth, 360° Free-Roam & Guided UX Overhaul
+- **360° Continuous Free-Roam Movement (`GridMovementController.cs`):** replaced square-by-square grid stepping with smooth floating-point 360° analog joystick/WASD movement, foot-ellipse independent X/Y wall sliding (zero building walk-through), continuous A* Tap-to-Move steering, and automatic district road-gate transitions.
+- **3 Connected Outdoor City Districts + 5 Enterable 2.5D Building Interiors (11 Total Scenes):**
+  - Outdoor Districts: **Khu Dân Cư Nắng Mới (`Neighborhood`)**, **Khu Học Xá & Tri Thức (`Campus`)**, **Trung Tâm Thương Mại (`Downtown`)** — each populated with cozy buildings, plazas, parks, NPCs, road gates, and a **12-tile lush meadow & forest apron** + viewport-aware camera bounds clamping (`IsometricCameraController.cs`) so ZERO empty background void appears around map edges.
+  - Enterable 2.5D Interiors: **Nhà của bạn (`Home`)**, **Lớp học Trường Khu phố (`SchoolInterior`)**, **Phòng đọc Thư viện (`LibraryInterior`)**, **Cửa hàng Tiện lợi (`ShopInterior`)**, **Trung tâm Việc làm (`WorkplaceInterior`)** — each built with tall **2.5D standing NW & NE architectural walls** (`128×256` with wainscoting, sunlit windows & floor sunbeams, classroom chalkboard, tall oak bookshelves, stocked shop shelves, modern office partitions), furniture, NPCs inside, and interactive stations.
+- **Painterly 2.5D Graphics Overhaul (74 HD 128-PPU Assets):** removed harsh diamond gridlines from ground tiles for seamless organic meadows, roads, water, and hardwood floors; added richer directional cast shadows on all buildings; added illustrated bird's-eye **City Map (`city_map_bg.png`)**.
+- **Bold Vietnamese Typography (`Inter-SemiBold.ttf` 64pt SDFAA 2048×2048), Tactile UI Depth & Guided Player Flow:**
+  - Upgraded UI theme (`UiTheme.cs`) with SemiBold Vietnamese font, bold headers, high-contrast dark gold cash readout, and subtle drop shadows.
+  - Added **Live Guided Next-Step Flow Banner** showing exact current district/room + actionable next step, pulsing `+1 Quý` button when `AP == 0`, smart `AP == 0` helper bar inside Activity modal, interactive **Visual City Map** modal, and clean spacious 7-button bottom bar.
+  - Removed the `Development Build` corner watermark (`32.31 MB` clean ARM64 IL2CPP APK, `versionCode 6`, SHA-256 `3700559dea28069caad15428a9a5b4e7c9e27cc4b0f005509c8ee245b70964bc`).
+
 ## [1.0.2] - 2026-12-12
 ### Fixed (Live Gameplay, Map, Prefab & Ultrawide UI Bug Sweep)
 - **Fixed `NpcBase.prefab` missing script warning (`m_Script: {fileID: 0}`):** split `NpcWorldActor.cs`, `AudioService.cs`, and `TransientFxPuff.cs` into dedicated MonoBehaviour files and added Prefab missing-script verification to `ProjectValidator.cs`.

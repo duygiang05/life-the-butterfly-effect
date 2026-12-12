@@ -81,7 +81,7 @@ namespace Life.Editor
                 scenes = enabledScenes.ToArray(),
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
-                options = developmentBuild ? BuildOptions.Development : BuildOptions.None
+                options = BuildOptions.None // Clean player build without Development Build corner watermark
             };
 
             Debug.Log("[LIFE.BuildAutomation] Building Android APK (" + (developmentBuild ? "Debug" : "Release") + ") -> " + outputPath);

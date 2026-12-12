@@ -1,19 +1,18 @@
-LIFE — The Butterfly Effect (Offline 1.0 v1.0.2 — versionCode 5)
-Build Timestamp UTC : 2026-12-12T07:21:11Z
+LIFE — The Butterfly Effect (Offline v1.1.0 — versionCode 6)
+Build Timestamp UTC : 2026-12-12T08:02:38Z
 Unity Editor        : 6000.0.85f2 (b028303d8e7d)
-Target              : Android ARM64 IL2CPP (Min SDK 26, Landscape)
+Target              : Android ARM64 IL2CPP (Min SDK 26, Landscape, Clean Non-Dev Build — zero watermark)
 Signing             : Unity Debug Keystore (Debug Preview — Release keystore is user-owned per GDD 17.2)
 APK Path            : Builds/Android/LIFE-Android-debug.apk
-APK Size            : 43,632,711 bytes (41.61 MB)
-SHA-256             : 5546c3da7e7927e14f4862436454495042add01947113e4a5247ac3748c3110c
+APK Size            : 33,881,180 bytes (32.31 MB)
+SHA-256             : 3700559dea28069caad15428a9a5b4e7c9e27cc4b0f005509c8ee245b70964bc
 OTA Update Endpoint : https://api.github.com/repos/duygiang05/life-the-butterfly-effect/releases/latest
 Test Gates Verified :
-  - Setup.ps1           : PASS (all 8 Editor generators + ZERO missing scripts across all Prefabs & Scenes)
-  - Standalone Domain   : 19/19 PASS (incl. 1,000-life full lifecycle benchmark: 296,000 quarters, 295,000 events, 255/255 unique templates, 7,277 causal edges, 0 invariant violations)
+  - Validate-Catalog.py : PASS (7 locations, 12 NPCs, 14 activities, 255 events, 74 HD art assets)
+  - Setup.ps1           : PASS (11 scenes: 3 City Districts + 5 2.5D Building Interiors + 3 Menus; ZERO missing scripts)
+  - Standalone Domain   : 19/19 PASS (ALL 8 maps connected & zero walk-through + 1,000-life benchmark: 296,000 quarters, 295,000 events, 255/255 unique templates, 7,277 causal edges, 0 violations)
   - Unity EditMode      : 4/4 PASS (docs/evidence/M6/editmode.xml)
   - Unity PlayMode      : 2/2 PASS (docs/evidence/M6/playmode.xml)
 Device Verification :
   - Device   : ZTE Blade V50 Design (ZTE 8050, Android 13, serial=LZ0V50VNPC3001264)
-  - Result   : Performing Streamed Install -> Success (in-place upgrade preserving user save)
-  - Package  : versionName=1.0.2, versionCode=5, firstInstallTime=2026-12-12 02:12:57, lastUpdateTime=2026-12-12 14:21:43
-  - Logcat   : 0 Unity/AndroidRuntime errors, 0 missing script warnings
+  - Upgrade  : In-place upgrade to versionName=1.1.0, versionCode=6 preserving existing save
